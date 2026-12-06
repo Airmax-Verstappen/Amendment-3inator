@@ -4,45 +4,142 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Florida Amendment 3: Live Municipal &amp; County Fiscal Impact Tracker</title>
+  <script>
+    // Read browser/device dark mode preference or saved user choice before first paint
+    (function () {
+      try {
+        const saved = localStorage.getItem("am3_theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (e) {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
+      }
+    })();
+  </script>
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <script src="https://unpkg.com/topojson-client@3"></script>
   <style>
     :root {
-      --navy: #1B365D;
-      --navy-light: #2b4c7e;
-      --slate: #475569;
-      --bg: #f8fafc;
+      --navy: #141414;
+      --navy-light: #27272a;
+      --heading: #111111;
+      --text: #18181b;
+      --text-muted: #3f3f46;
+      --slate: #52525b;
+      --bg: #fafaf9;
       --card: #ffffff;
-      --border: #e2e8f0;
+      --surface-alt: #f5f5f4;
+      --surface-inset: #f4f4f5;
+      --input-bg: #ffffff;
+      --input-border: #d4d4d8;
+      --border: #e4e4e7;
+      --row-hover: #f4f4f5;
+      --bar-hover: #f4f4f5;
+      --track-bg: #e4e4e7;
+      --nav-bg: #ffffff;
+      --nav-pill-bg: #f4f4f5;
+      --nav-pill-hover: #e4e4e7;
+      --banner-bg: #fef2f2;
+      --banner-border: #fecaca;
+      --banner-text: #991b1b;
+      --map-stroke: #ffffff;
+      --map-selected: #111111;
       --red: #dc2626;
       --red-bg: #fef2f2;
       --amber: #d97706;
       --amber-bg: #fffbeb;
-      --blue: #2563eb;
-      --blue-bg: #eff6ff;
+      --blue: #dc2626;
+      --blue-bg: #fef2f2;
       --green: #059669;
       --green-bg: #ecfdf5;
-      --gray-bg: #f1f5f9;
+      --gray-bg: #f4f4f5;
     }
+
+    html[data-theme="dark"] {
+      --navy: #141414;
+      --navy-light: #f4f4f5;
+      --heading: #fafafa;
+      --text: #e4e4e7;
+      --text-muted: #a1a1aa;
+      --slate: #a1a1aa;
+      --bg: #111111;
+      --card: #1a1a1a;
+      --surface-alt: #202020;
+      --surface-inset: #141414;
+      --input-bg: #222222;
+      --input-border: #333333;
+      --border: #2a2a2a;
+      --row-hover: #242424;
+      --bar-hover: #242424;
+      --track-bg: #262626;
+      --nav-bg: #141414;
+      --nav-pill-bg: #202020;
+      --nav-pill-hover: #2c2c2c;
+      --banner-bg: rgba(239, 68, 68, 0.14);
+      --banner-border: rgba(248, 113, 113, 0.4);
+      --banner-text: #fca5a5;
+      --map-stroke: #1f1f1f;
+      --map-selected: #ffffff;
+      --red: #f87171;
+      --red-bg: rgba(220, 38, 38, 0.18);
+      --amber: #fbbf24;
+      --amber-bg: rgba(217, 119, 6, 0.2);
+      --blue: #f87171;
+      --blue-bg: rgba(220, 38, 38, 0.16);
+      --green: #34d399;
+      --green-bg: rgba(5, 150, 105, 0.2);
+      --gray-bg: #222222;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
-      color: #0f172a;
+      color: var(--text);
       line-height: 1.5;
       padding-bottom: 5rem;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     header {
-      background: var(--navy);
+      background: #18181b;
       color: #fff;
       padding: 1.5rem 1.25rem;
-      border-bottom: 4px solid #3b82f6;
+      border-bottom: 4px solid #dc2626;
+    }
+    html[data-theme="dark"] header {
+      background: #161616;
+      border-bottom-color: #ef4444;
     }
     .container { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.65rem;
+    }
     .badge-row {
       display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
-      margin-bottom: 0.65rem; font-size: 0.8rem;
+      font-size: 0.8rem;
     }
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.15s ease;
+    }
+    .theme-btn:hover { background: rgba(255, 255, 255, 0.24); }
     .live-pill {
       background: #10b981; color: #fff; font-weight: 700;
       padding: 0.2rem 0.65rem; border-radius: 999px; letter-spacing: 0.03em;
@@ -53,32 +150,58 @@
 
     nav.jump-bar {
       position: sticky; top: 0; z-index: 40;
-      background: #fff; border-bottom: 1px solid var(--border);
+      background: var(--nav-bg); border-bottom: 1px solid var(--border);
       overflow-x: auto; white-space: nowrap;
       padding: 0.5rem 1rem; display: flex; gap: 0.5rem;
     }
     nav.jump-bar a {
-      text-decoration: none; color: var(--navy); font-weight: 600; font-size: 0.85rem;
-      padding: 0.45rem 0.85rem; border-radius: 6px; background: var(--gray-bg);
+      text-decoration: none; color: var(--heading); font-weight: 600; font-size: 0.85rem;
+      padding: 0.45rem 0.85rem; border-radius: 6px; background: var(--nav-pill-bg);
       min-height: 38px; display: inline-flex; align-items: center;
     }
-    nav.jump-bar a:hover { background: #dbeafe; }
+    nav.jump-bar a:hover { background: var(--nav-pill-hover); }
 
-    section { margin-top: 1.75rem; }
-    h2 { font-size: 1.25rem; color: var(--navy); margin-bottom: 0.75rem; font-weight: 800; }
+    section { margin-top: 2.5rem; }
+    h2 {
+      font-size: clamp(1.38rem, 2.6vw, 1.72rem);
+      color: var(--heading);
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 2px solid var(--border);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      position: relative;
+    }
+    h2::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -2px;
+      width: 56px;
+      height: 3px;
+      background: #dc2626;
+      border-radius: 2px;
+    }
+    html[data-theme="dark"] h2::after {
+      background: #ef4444;
+    }
 
     .incidence-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-top: 4px solid var(--navy);
+      border-top: 4px solid #18181b;
       border-radius: 10px;
       padding: 1rem 1.1rem;
       margin-top: 1rem;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
+    html[data-theme="dark"] .incidence-card {
+      border-top-color: #ef4444;
+    }
     .incidence-card h3 {
       font-size: 1rem;
-      color: var(--navy);
+      color: var(--heading);
       margin-bottom: 0.25rem;
     }
     .incidence-table {
@@ -88,8 +211,8 @@
       margin-top: 0.65rem;
     }
     .incidence-table th {
-      background: #f1f5f9;
-      color: var(--navy);
+      background: var(--surface-inset);
+      color: var(--heading);
       font-weight: 700;
       text-align: left;
       padding: 0.55rem 0.6rem;
@@ -97,11 +220,12 @@
       position: static;
       cursor: default;
     }
-    .incidence-table th:hover { background: #f1f5f9; }
+    .incidence-table th:hover { background: var(--surface-inset); }
     .incidence-table td {
       padding: 0.55rem 0.6rem;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
+      color: var(--text);
     }
     .net-win { color: var(--green); font-weight: 700; }
     .net-loss { color: var(--red); font-weight: 700; }
@@ -115,7 +239,7 @@
       padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .kpi-label { font-size: 0.78rem; text-transform: uppercase; color: var(--slate); font-weight: 700; }
-    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--navy); margin: 0.2rem 0; }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--heading); margin: 0.2rem 0; }
     .kpi-sub { font-size: 0.8rem; color: var(--slate); }
 
     .brief-carousel-wrap {
@@ -133,7 +257,7 @@
       align-items: flex-start;
     }
     .brief-carousel::-webkit-scrollbar { height: 6px; }
-    .brief-carousel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .brief-carousel::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 999px; }
     .brief-card {
       flex: 0 0 245px;
       scroll-snap-align: start;
@@ -149,7 +273,7 @@
     .brief-card.legislative { border-left-color: var(--blue); }
     .brief-card h3 {
       font-size: 0.86rem;
-      color: var(--navy);
+      color: var(--heading);
       margin-bottom: 0.25rem;
       line-height: 1.25;
     }
@@ -161,7 +285,7 @@
     }
     .brief-card p {
       font-size: 0.8rem;
-      color: #334155;
+      color: var(--text-muted);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -177,9 +301,9 @@
     @media (hover: hover) {
       .brief-card:hover {
         flex-basis: 375px;
-        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.13);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
         transform: translateY(-2px);
-        border-color: #94a3b8;
+        border-color: var(--slate);
         z-index: 5;
       }
       .brief-card:hover p {
@@ -191,8 +315,8 @@
     .brief-card.expanded {
       flex-basis: 375px;
       max-width: 88vw;
-      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.13);
-      border-color: #94a3b8;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+      border-color: var(--slate);
       z-index: 5;
     }
     .brief-card.expanded p {
@@ -216,7 +340,7 @@
       padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
       display: flex; flex-direction: column;
     }
-    .panel h3 { font-size: 1rem; color: var(--navy); margin-bottom: 0.35rem; font-weight: 800; }
+    .panel h3 { font-size: 1rem; color: var(--heading); margin-bottom: 0.35rem; font-weight: 800; }
     .panel-note { font-size: 0.82rem; color: var(--slate); margin-bottom: 0.85rem; }
 
     .map-controls {
@@ -233,15 +357,15 @@
       font-size: 0.72rem; font-weight: 700; color: var(--slate); text-transform: uppercase;
     }
     .map-controls select {
-      padding: 0.42rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 7px;
-      font-size: 0.8rem; font-weight: 600; color: #0f172a; background: #f8fafc;
+      padding: 0.42rem 0.55rem; border: 1px solid var(--input-border); border-radius: 7px;
+      font-size: 0.8rem; font-weight: 600; color: var(--text); background: var(--input-bg);
       min-height: 36px; cursor: pointer;
     }
     .map-stage {
       position: relative;
       width: 100%;
       min-height: 490px;
-      background: #f1f5f9;
+      background: var(--surface-inset);
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
@@ -262,18 +386,18 @@
       .map-stage svg { min-height: 390px; }
     }
     .county-path {
-      stroke: #ffffff;
+      stroke: var(--map-stroke);
       stroke-width: 0.85px;
       cursor: pointer;
       transition: opacity 0.18s ease, stroke 0.15s ease, stroke-width 0.15s ease;
     }
     .county-path:hover {
-      stroke: #0f172a;
+      stroke: var(--map-selected);
       stroke-width: 2px;
     }
     .county-path.dimmed { opacity: 0.22; }
     .county-path.selected {
-      stroke: #0f172a;
+      stroke: var(--map-selected);
       stroke-width: 2.5px;
     }
     .map-legend {
@@ -288,7 +412,7 @@
       height: 10px;
       border-radius: 999px;
       width: 100%;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--input-border);
     }
     .legend-labels {
       display: flex;
@@ -324,10 +448,10 @@
       margin-top: 0.65rem;
       padding: 0.6rem 0.75rem;
       border-radius: 8px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      background: var(--banner-bg);
+      border: 1px solid var(--banner-border);
       font-size: 0.79rem;
-      color: #1e3a8a;
+      color: var(--banner-text);
       display: none;
       justify-content: space-between;
       align-items: center;
@@ -335,7 +459,7 @@
     }
     .map-selected-banner.visible { display: flex; }
     .clear-sel-btn {
-      background: #fff; border: 1px solid #93c5fd; color: #1d4ed8;
+      background: var(--card); border: 1px solid var(--banner-border); color: var(--blue);
       border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.73rem;
       font-weight: 700; cursor: pointer; white-space: nowrap;
     }
@@ -346,15 +470,15 @@
       gap: 0.5rem; margin-bottom: 0.45rem; cursor: pointer; padding: 0.32rem;
       border-radius: 6px; transition: background 0.15s;
     }
-    .bar-row:hover, .bar-row.highlighted { background: #e0f2fe; }
-    .bar-name { font-size: 0.83rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-track { background: #e2e8f0; height: 20px; border-radius: 5px; overflow: hidden; }
+    .bar-row:hover, .bar-row.highlighted { background: var(--bar-hover); }
+    .bar-name { font-size: 0.83rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .bar-track { background: var(--track-bg); height: 20px; border-radius: 5px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--navy-light); border-radius: 5px; transition: width 0.25s ease; }
     .bar-fill.tier-retrench { background: #dc2626; }
     .bar-fill.tier-watch { background: #d97706; }
     .bar-fill.tier-monitor { background: #2563eb; }
     .bar-fill.tier-base { background: #64748b; }
-    .bar-val { font-size: 0.81rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-val { font-size: 0.81rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
 
     /* Section 4: 67-County Appendix Controls & Table */
     .controls {
@@ -362,14 +486,15 @@
       margin-bottom: 0.85rem;
     }
     .controls input, .controls select {
-      padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 0.88rem; background: #fff; min-height: 40px;
+      padding: 0.55rem 0.75rem; border: 1px solid var(--input-border); border-radius: 8px;
+      font-size: 0.88rem; background: var(--input-bg); color: var(--text); min-height: 40px;
     }
     .chip-btn {
-      padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid #cbd5e1;
-      background: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; min-height: 36px;
+      padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--input-border);
+      background: var(--card); color: var(--text); font-size: 0.8rem; font-weight: 600; cursor: pointer; min-height: 36px;
     }
-    .chip-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .chip-btn.active { background: #18181b; color: #fff; border-color: #18181b; }
+    html[data-theme="dark"] .chip-btn.active { background: #ffffff; color: #111111; border-color: #ffffff; }
 
     .table-wrap {
       overflow-x: auto; background: var(--card); border: 1px solid var(--border);
@@ -377,45 +502,48 @@
     }
     table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
     th {
-      background: var(--navy); color: #fff; text-align: left; padding: 0.7rem 0.6rem;
+      background: #18181b; color: #fff; text-align: left; padding: 0.7rem 0.6rem;
       cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0;
     }
-    th:hover { background: var(--navy-light); }
-    td { padding: 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-    tr:nth-child(even) td { background: #f8fafc; }
-    tr:hover td { background: #eff6ff; }
+    th:hover { background: #27272a; }
+    html[data-theme="dark"] th { background: #1f1f1f; color: #fafafa; border-bottom: 1px solid #333333; }
+    html[data-theme="dark"] th:hover { background: #2a2a2a; }
+    td { padding: 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+    tr:nth-child(even) td { background: var(--surface-alt); }
+    tr:hover td { background: var(--row-hover); }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     .pill {
       display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px;
       font-size: 0.74rem; font-weight: 700; white-space: nowrap;
     }
-    .pill-retrench { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
-    .pill-watch { background: var(--amber-bg); color: var(--amber); border: 1px solid #fde68a; }
-    .pill-monitor { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
+    .pill-retrench { background: var(--red-bg); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.35); }
+    .pill-watch { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(217, 119, 6, 0.35); }
+    .pill-monitor { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(37, 99, 235, 0.35); }
     .pill-base { background: var(--gray-bg); color: var(--slate); }
     .new-tag {
       display: inline-block; background: var(--green-bg); color: var(--green);
-      border: 1px solid #a7f3d0; font-size: 0.68rem; font-weight: 800;
+      border: 1px solid rgba(5, 150, 105, 0.35); font-size: 0.68rem; font-weight: 800;
       padding: 0.08rem 0.4rem; border-radius: 4px; margin-left: 0.35rem;
     }
 
     #tooltip {
       position: fixed; pointer-events: none; z-index: 100;
-      background: #0f172a; color: #f8fafc; padding: 0.85rem 1rem;
+      background: #161616; color: #fafafa; padding: 0.85rem 1rem;
       border-radius: 10px; max-width: 350px; font-size: 0.82rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.28); display: none;
+      border: 1px solid #333333;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.52); display: none;
     }
     #drawer {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 110;
-      background: #fff; border-top: 3px solid var(--navy);
-      padding: 1.1rem 1.25rem 1.5rem; box-shadow: 0 -8px 25px rgba(0,0,0,0.18);
+      background: var(--card); color: var(--text); border-top: 3px solid #dc2626;
+      padding: 1.1rem 1.25rem 1.5rem; box-shadow: 0 -8px 25px rgba(0,0,0,0.32);
       transform: translateY(105%); transition: transform 0.22s ease;
     }
     #drawer.open { transform: translateY(0); }
     .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
     .close-btn {
-      background: var(--gray-bg); border: none; border-radius: 6px;
+      background: var(--gray-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
       padding: 0.35rem 0.7rem; font-weight: 700; cursor: pointer;
     }
   </style>
@@ -424,10 +552,13 @@
 
 <header>
   <div class="container">
-    <div class="badge-row">
-      <span id="feedStatus" class="live-pill">SNAPSHOT EDITION</span>
-      <span id="lastUpdatedBadge">Last Updated: 2026-12-03</span>
-      <span>• Author: Andrew W. Ahlschwede</span>
+    <div class="header-top">
+      <div class="badge-row">
+        <span id="feedStatus" class="live-pill">SNAPSHOT EDITION</span>
+        <span id="lastUpdatedBadge">Last Updated: 2026-12-03</span>
+        <span>• Author: Andrew W. Ahlschwede</span>
+      </div>
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle color theme">🌙 Dark Mode</button>
     </div>
     <h1>Florida Amendment 3: Municipal &amp; County Fiscal Impact Tracker</h1>
     <p class="subtitle">Multi-year non-school property tax exposure (FY 2027–28 to FY 2028–29) and live local government retrenchment tracker across all 67 Florida counties.</p>
@@ -443,13 +574,14 @@
 
 <main class="container">
   <section id="summary">
-    <h2>1. Statewide Fiscal Compression Trajectory</h2>
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">FY 2027–28 ($150K Exemption)</div>
-        <div class="kpi-val">-$4.96B</div>
-        <div class="kpi-sub">Initial phase-in across non-school taxing entities</div>
-      </div>
+    <h2>Statewide Fiscal Compression Trajectory</h2>
+  <div id="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <strong id="drawerTitle" style="font-size:1.05rem;color:var(--heading);"></strong>
+      <button class="close-btn" onclick="closeDrawer()">Close ✕</button>
+    </div>
+    <div id="drawerBody" style="font-size:0.88rem;"></div>
+  </div>
       <div class="kpi-card">
         <div class="kpi-label">FY 2028–29 ($250K Exemption)</div>
         <div class="kpi-val">-$8.78B</div>
@@ -510,13 +642,13 @@
   </section>
 
   <section id="recent-updates">
-    <h2 id="recentUpdatesHeading">2. Recent Developments (Last 7 Days): Pauses, Cuts &amp; Cancellations</h2>
+    <h2 id="recentUpdatesHeading">Recent Developments (Last 7 Days): Pauses, Cuts &amp; Cancellations</h2>
     <p class="panel-note" id="recentUpdatesSub">Automatically populated from your approved Google Sheet updates within the trailing 7-day window.</p>
     <div class="brief-carousel-wrap"><div class="brief-carousel" id="recentUpdatesGrid"></div></div>
   </section>
 
   <section id="charts">
-    <h2>3. Hardest Hit Counties</h2>
+    <h2>Hardest Hit Counties</h2>
     <p class="panel-note">Explore statewide county exposure on the interactive Florida heat map and compare the Top 10 hardest-hit counties across multiple fiscal metrics. Hover or tap any county or bar for full details.</p>
 
     <div class="chart-grid">
@@ -613,7 +745,7 @@
   </section>
 
   <section id="appendix">
-    <h2>4. All 67 Florida Counties — Live Sortable Appendix</h2>
+    <h2>All 67 Florida Counties — Live Sortable Appendix</h2>
     <div class="controls">
       <input type="search" id="searchInput" placeholder="Filter by county, region, or action..." />
       <button class="chip-btn active" data-filter="ALL">All 67 Counties</button>
@@ -1209,6 +1341,47 @@
   });
 
   document.getElementById("searchInput").addEventListener("input", renderTable);
+
+  // Automatic Browser Theme Sync + Manual Toggle
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const darkMediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (themeToggleBtn) {
+      themeToggleBtn.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+  }
+
+  let initialTheme = "light";
+  try {
+    initialTheme = localStorage.getItem("am3_theme") || (darkMediaQuery && darkMediaQuery.matches ? "dark" : "light");
+  } catch (e) {
+    initialTheme = darkMediaQuery && darkMediaQuery.matches ? "dark" : "light";
+  }
+  applyTheme(initialTheme);
+
+  if (darkMediaQuery && darkMediaQuery.addEventListener) {
+    darkMediaQuery.addEventListener("change", e => {
+      try {
+        if (!localStorage.getItem("am3_theme")) {
+          applyTheme(e.matches ? "dark" : "light");
+        }
+      } catch (err) {
+        applyTheme(e.matches ? "dark" : "light");
+      }
+    });
+  }
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      const nextTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("am3_theme", nextTheme);
+      } catch (e) {}
+      applyTheme(nextTheme);
+    });
+  }
 
   initData();
 </script>

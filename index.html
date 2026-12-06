@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Florida Amendment 3: Live Municipal &amp; County Fiscal Impact Tracker</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
   <style>
     :root {
       --navy: #1B365D;
@@ -36,7 +38,7 @@
       padding: 1.5rem 1.25rem;
       border-bottom: 4px solid #3b82f6;
     }
-    .container { max-width: 1240px; margin: 0 auto; padding: 0 1rem; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
     .badge-row {
       display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
       margin-bottom: 0.65rem; font-size: 0.8rem;
@@ -199,27 +201,162 @@
     }
     .brief-card.expanded .expand-hint { display: none; }
 
+    /* Section 3: Enlarged Leftmost Florida Heat Map + Right Unified Top 10 Chart */
     .chart-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.65fr) minmax(320px, 1fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .chart-grid { grid-template-columns: 1fr; }
     }
     .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      display: flex; flex-direction: column;
     }
-    .panel h3 { font-size: 1rem; color: var(--navy); margin-bottom: 0.25rem; }
+    .panel h3 { font-size: 1rem; color: var(--navy); margin-bottom: 0.35rem; font-weight: 800; }
     .panel-note { font-size: 0.82rem; color: var(--slate); margin-bottom: 0.85rem; }
+
+    .map-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      margin-bottom: 0.65rem;
+    }
+    @media (max-width: 520px) {
+      .map-controls { grid-template-columns: 1fr; }
+    }
+    .map-controls label {
+      display: flex; flex-direction: column; gap: 0.2rem;
+      font-size: 0.72rem; font-weight: 700; color: var(--slate); text-transform: uppercase;
+    }
+    .map-controls select {
+      padding: 0.42rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 7px;
+      font-size: 0.8rem; font-weight: 600; color: #0f172a; background: #f8fafc;
+      min-height: 36px; cursor: pointer;
+    }
+    .map-stage {
+      position: relative;
+      width: 100%;
+      min-height: 490px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 640px) {
+      .map-stage { min-height: 390px; }
+    }
+    .map-stage svg {
+      width: 100%;
+      height: 100%;
+      min-height: 490px;
+      display: block;
+    }
+    @media (max-width: 640px) {
+      .map-stage svg { min-height: 390px; }
+    }
+    .county-path {
+      stroke: #ffffff;
+      stroke-width: 0.85px;
+      cursor: pointer;
+      transition: opacity 0.18s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+    }
+    .county-path:hover {
+      stroke: #0f172a;
+      stroke-width: 2px;
+    }
+    .county-path.dimmed { opacity: 0.22; }
+    .county-path.selected {
+      stroke: #0f172a;
+      stroke-width: 2.5px;
+    }
+    .map-legend {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.74rem;
+      color: var(--slate);
+    }
+    .legend-gradient {
+      height: 10px;
+      border-radius: 999px;
+      width: 100%;
+      border: 1px solid #cbd5e1;
+    }
+    .legend-labels {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+      margin-top: 0.25rem;
+      padding-top: 0.45rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+    .status-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .status-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .map-selected-banner {
+      margin-top: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.79rem;
+      color: #1e3a8a;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .map-selected-banner.visible { display: flex; }
+    .clear-sel-btn {
+      background: #fff; border: 1px solid #93c5fd; color: #1d4ed8;
+      border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.73rem;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    /* Unified Top 10 Bar Chart */
     .bar-row {
-      display: grid; grid-template-columns: 120px 1fr 68px; align-items: center;
-      gap: 0.5rem; margin-bottom: 0.45rem; cursor: pointer; padding: 0.25rem;
+      display: grid; grid-template-columns: 118px 1fr 78px; align-items: center;
+      gap: 0.5rem; margin-bottom: 0.45rem; cursor: pointer; padding: 0.32rem;
       border-radius: 6px; transition: background 0.15s;
     }
-    .bar-row:hover { background: #f1f5f9; }
-    .bar-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-track { background: #e2e8f0; height: 18px; border-radius: 4px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--navy-light); border-radius: 4px; }
-    .bar-fill.retrench { background: var(--red); outline: 2px solid #991b1b; }
-    .bar-val { font-size: 0.8rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-row:hover, .bar-row.highlighted { background: #e0f2fe; }
+    .bar-name { font-size: 0.83rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { background: #e2e8f0; height: 20px; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--navy-light); border-radius: 5px; transition: width 0.25s ease; }
+    .bar-fill.tier-retrench { background: #dc2626; }
+    .bar-fill.tier-watch { background: #d97706; }
+    .bar-fill.tier-monitor { background: #2563eb; }
+    .bar-fill.tier-base { background: #64748b; }
+    .bar-val { font-size: 0.81rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
+    /* Section 4: 67-County Appendix Controls & Table */
     .controls {
       display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center;
       margin-bottom: 0.85rem;
@@ -380,19 +517,97 @@
 
   <section id="charts">
     <h2>3. Hardest Hit Counties</h2>
-    <p class="panel-note">Top 15 Florida counties across total 2-year cumulative revenue cut, percentage of general revenue lost, and <strong>2-year local service/fee loss per resident household</strong> (affecting all households, including renters who receive $0 in homestead tax relief). Hover or tap any bar to compare total service loss against estimated gross savings per homestead.</p>
+    <p class="panel-note">Explore statewide county exposure on the interactive Florida heat map and compare the Top 10 hardest-hit counties across multiple fiscal metrics. Hover or tap any county or bar for full details.</p>
+
     <div class="chart-grid">
+      <!-- Leftmost Enlarged Panel: State of Florida Heat Map -->
       <div class="panel">
-        <h3>Panel A: 2-Year Cumulative Dollar Cut ($M)</h3>
-        <div id="chartDollar"></div>
+        <h3>State of Florida Fiscal Impact Map</h3>
+        <div class="map-controls">
+          <label>
+            Heat Map Metric
+            <select id="mapMetricSelect" aria-label="Select Florida heat map metric">
+              <option value="Cum_M">2-Yr Cumulative Cut ($M)</option>
+              <option value="Cum_Pct">2-Yr Revenue Loss (%)</option>
+              <option value="Per_HH">2-Yr Service Loss / Household ($)</option>
+              <option value="Est_Homestead_Savings">Est. 2-Yr Tax Cut / Homestead ($)</option>
+              <option value="Homestead_Pct">Homestead Roll Share (%)</option>
+              <option value="Status">Fiscal Status Tier</option>
+            </select>
+          </label>
+          <label>
+            Highlight / Status Filter
+            <select id="mapStatusFilter" aria-label="Filter highlighted counties on map">
+              <option value="ALL">All 67 Counties</option>
+              <option value="Active Retrenchment">Active Retrenchment Only</option>
+              <option value="Watch List">Watch List Only</option>
+              <option value="Monitoring">Monitoring Only</option>
+              <option value="UPDATED">Updated in Last 72h</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="map-stage" id="flMapStage">
+          <div id="flMapLoading" style="font-size:0.84rem;color:var(--slate);font-weight:600;">Loading Florida 67-county map...</div>
+        </div>
+
+        <div class="map-legend" id="mapLegend">
+          <div class="legend-gradient" id="legendGradient"></div>
+          <div class="legend-labels">
+            <span id="legendMin">Lower Impact</span>
+            <span id="legendMid">Moderate</span>
+            <span id="legendMax">Severe Impact</span>
+          </div>
+          <div class="status-legend-row">
+            <span>Status Tiers:</span>
+            <span class="status-legend-item"><span class="status-swatch" style="background:#dc2626;"></span>Active Retrenchment</span>
+            <span class="status-legend-item"><span class="status-swatch" style="background:#d97706;"></span>Watch List</span>
+            <span class="status-legend-item"><span class="status-swatch" style="background:#2563eb;"></span>Monitoring</span>
+            <span class="status-legend-item"><span class="status-swatch" style="background:#64748b;"></span>Baseline</span>
+          </div>
+        </div>
+
+        <div class="map-selected-banner" id="mapSelectedBanner">
+          <span id="mapSelectedText"></span>
+          <button type="button" class="clear-sel-btn" id="clearMapSelection">Clear</button>
+        </div>
       </div>
+
+      <!-- Right Unified Panel: Top 10 Counties Interactive Chart -->
       <div class="panel">
-        <h3>Panel B: 2-Year Cumulative General Revenue Loss (%)</h3>
-        <div id="chartPct"></div>
-      </div>
-      <div class="panel">
-        <h3>Panel C: 2-Yr Service/Fee Loss per Household ($)</h3>
-        <div id="chartPerHH"></div>
+        <h3 id="top10Title">Top 10 Counties: 2-Year Cumulative Cut ($M)</h3>
+        <div class="map-controls">
+          <label>
+            Ranking Metric
+            <select id="barMetricSelect" aria-label="Select Top 10 chart metric">
+              <option value="Cum_M">2-Yr Cumulative Cut ($M)</option>
+              <option value="Cum_Pct">2-Yr General Revenue Loss (%)</option>
+              <option value="Per_HH">2-Yr Service/Fee Loss / Household ($)</option>
+              <option value="Est_Homestead_Savings">Est. 2-Yr Tax Cut / Homestead ($)</option>
+              <option value="FY28_M">FY 2027–28 Year-1 Cut ($M)</option>
+              <option value="FY29_M">FY 2028–29 Year-2 Cut ($M)</option>
+              <option value="Homestead_Pct">Highest Homestead Share (%)</option>
+            </select>
+          </label>
+          <label>
+            County Tier Filter
+            <select id="barTierSelect" aria-label="Filter Top 10 counties by status tier">
+              <option value="ALL">All 67 Counties</option>
+              <option value="Active Retrenchment">Active Retrenchment Only</option>
+              <option value="Watch List">Watch List Only</option>
+              <option value="Monitoring">Monitoring Only</option>
+              <option value="Baseline">Baseline Only</option>
+            </select>
+          </label>
+        </div>
+        <div id="chartTop10"></div>
+        <div class="status-legend-row" style="margin-top:auto;">
+          <span>Bar Color Key:</span>
+          <span class="status-legend-item"><span class="status-swatch" style="background:#dc2626;"></span>Active Retrenchment</span>
+          <span class="status-legend-item"><span class="status-swatch" style="background:#d97706;"></span>Watch List</span>
+          <span class="status-legend-item"><span class="status-swatch" style="background:#2563eb;"></span>Monitoring</span>
+          <span class="status-legend-item"><span class="status-swatch" style="background:#64748b;"></span>Baseline</span>
+        </div>
       </div>
     </div>
   </section>
@@ -462,19 +677,88 @@
   let activeFilter = "ALL";
   let sortCol = "Cum_M";
   let sortDir = "asc";
-
   let cutoffDateStr = "";
   let cutoff72hStr = "";
+  let selectedMapCounty = null;
+  let flGeoFeatures = null;
+
+  const METRIC_CONFIG = {
+    Cum_M: {
+      title: "2-Yr Cumulative Cut ($M)",
+      getVal: c => Math.abs(c.Cum_M),
+      format: c => `$${c.Cum_M.toFixed(1)}M`,
+      formatVal: v => `-$${v.toFixed(1)}M`,
+      palette: ["#dbeafe", "#60a5fa", "#1d4ed8", "#7f1d1d"]
+    },
+    Cum_Pct: {
+      title: "2-Yr General Revenue Loss (%)",
+      getVal: c => Math.abs(c.Cum_Pct),
+      format: c => `${c.Cum_Pct.toFixed(1)}%`,
+      formatVal: v => `-${v.toFixed(1)}%`,
+      palette: ["#fef3c7", "#f59e0b", "#dc2626", "#7f1d1d"]
+    },
+    Per_HH: {
+      title: "2-Yr Service/Fee Loss / Household ($)",
+      getVal: c => Math.abs(c.Per_HH),
+      format: c => `-$${Math.abs(c.Per_HH).toLocaleString()}`,
+      formatVal: v => `-$${Math.round(v).toLocaleString()}`,
+      palette: ["#fee2e2", "#f87171", "#dc2626", "#7f1d1d"]
+    },
+    Est_Homestead_Savings: {
+      title: "Est. 2-Yr Tax Cut / Homestead ($)",
+      getVal: c => c.Est_Homestead_Savings,
+      format: c => `+$${c.Est_Homestead_Savings.toLocaleString()}`,
+      formatVal: v => `+$${Math.round(v).toLocaleString()}`,
+      palette: ["#d1fae5", "#34d399", "#059669", "#064e3b"]
+    },
+    FY28_M: {
+      title: "FY 2027–28 Year-1 Cut ($M)",
+      getVal: c => Math.abs(c.FY28_M),
+      format: c => `$${c.FY28_M.toFixed(1)}M`,
+      formatVal: v => `-$${v.toFixed(1)}M`,
+      palette: ["#dbeafe", "#60a5fa", "#1d4ed8", "#1e3a8a"]
+    },
+    FY29_M: {
+      title: "FY 2028–29 Year-2 Cut ($M)",
+      getVal: c => Math.abs(c.FY29_M),
+      format: c => `$${c.FY29_M.toFixed(1)}M`,
+      formatVal: v => `-$${v.toFixed(1)}M`,
+      palette: ["#fee2e2", "#f87171", "#dc2626", "#7f1d1d"]
+    },
+    Homestead_Pct: {
+      title: "Homestead Roll Share (%)",
+      getVal: c => c.Homestead_Pct,
+      format: c => `${c.Homestead_Pct.toFixed(1)}%`,
+      formatVal: v => `${v.toFixed(1)}%`,
+      palette: ["#e0e7ff", "#818cf8", "#4338ca", "#1e1b4b"]
+    },
+    Status: {
+      title: "Fiscal Status Tier",
+      categorical: true
+    }
+  };
+
+  function statusTierClass(s) {
+    if (s === "Active Retrenchment") return "tier-retrench";
+    if (s === "Watch List") return "tier-watch";
+    if (s === "Monitoring") return "tier-monitor";
+    return "tier-base";
+  }
+
+  function statusColor(s) {
+    if (s === "Active Retrenchment") return "#dc2626";
+    if (s === "Watch List") return "#d97706";
+    if (s === "Monitoring") return "#2563eb";
+    return "#64748b";
+  }
 
   function normalizeISODate(raw) {
     const s = String(raw || "").trim();
     if (!s) return "";
-    // Already YYYY-MM-DD (or YYYY-MM-DDTHH:MM:SS)
     const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (isoMatch) {
       return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
     }
-    // Google Sheets US format M/D/YYYY or MM/DD/YYYY
     const usMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (usMatch) {
       return `${usMatch[3]}-${usMatch[1].padStart(2, "0")}-${usMatch[2].padStart(2, "0")}`;
@@ -533,7 +817,7 @@
       if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
       else if (ch === '"') { inQuotes = !inQuotes; }
       else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
-      else if ((ch === '\x0a' || ch === '\x0d') && !inQuotes) {
+      else if ((ch === '\n' || ch === '\r') && !inQuotes) {
         if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); row = []; cell = ""; }
       } else { cell += ch; }
     }
@@ -590,8 +874,9 @@
     document.getElementById("watchCountVal").textContent = `+ ${watchCount} Suburban Cliff Watch-List Counties`;
 
     renderRecentUpdates(cutoffDateStr, anchorStr);
-    renderCharts();
+    renderTop10Chart();
     renderTable();
+    initFloridaMap();
   }
 
   function toggleBriefCard(el) {
@@ -631,7 +916,7 @@
     const countyCards = recent.map(c => `
       <div class="brief-card" onclick="toggleBriefCard(this)">
         <h3>${c.County} County • ${c.Status}</h3>
-        <div class="brief-meta">${c.Last_Updated} • $${c.Cum_M.toFixed(1)}M (${c.Cum_Pct.toFixed(1)}%) • $${c.Per_HH.toLocaleString()}/hh</div>
+        <div class="brief-meta">${c.Last_Updated} • $${c.Cum_M.toFixed(1)}M (${c.Cum_Pct.toFixed(1)}%) • -$${Math.abs(c.Per_HH).toLocaleString()}/hh</div>
         <p>${c.Notes}</p>
         <span class="expand-hint">Hover / tap to read more →</span>
       </div>
@@ -656,48 +941,172 @@
     `;
   }
 
-  function renderCharts() {
-    const topDollar = [...allCounties].sort((a, b) => a.Cum_M - b.Cum_M).slice(0, 15);
-    const maxDollar = Math.max(...topDollar.map(c => Math.abs(c.Cum_M)), 1);
-    document.getElementById("chartDollar").innerHTML = topDollar.map((c, idx) => {
-      const pctWidth = (Math.abs(c.Cum_M) / maxDollar) * 100;
-      const isRet = c.Status === "Active Retrenchment";
-      return `
-        <div class="bar-row" data-county="${c.County}">
-          <div class="bar-name">${idx + 1}. ${c.County}</div>
-          <div class="bar-track"><div class="bar-fill ${isRet ? "retrench" : ""}" style="width:${pctWidth}%"></div></div>
-          <div class="bar-val">$${c.Cum_M.toFixed(1)}M</div>
-        </div>`;
-    }).join("");
+  function normalizeCountyKey(name) {
+    return String(name || "").toLowerCase().replace(/\./g, "").replace(/\s+county$/, "").trim();
+  }
 
-    const topPct = [...allCounties].sort((a, b) => a.Cum_Pct - b.Cum_Pct).slice(0, 15);
-    const maxPct = Math.max(...topPct.map(c => Math.abs(c.Cum_Pct)), 1);
-    document.getElementById("chartPct").innerHTML = topPct.map((c, idx) => {
-      const pctWidth = (Math.abs(c.Cum_Pct) / maxPct) * 100;
-      const isRet = c.Status === "Active Retrenchment";
-      return `
-        <div class="bar-row" data-county="${c.County}">
-          <div class="bar-name">${idx + 1}. ${c.County}</div>
-          <div class="bar-track"><div class="bar-fill ${isRet ? "retrench" : ""}" style="width:${pctWidth}%"></div></div>
-          <div class="bar-val">${c.Cum_Pct.toFixed(1)}%</div>
-        </div>`;
-    }).join("");
+  function selectCountyOnMap(countyObj, openMobileDrawer = false) {
+    selectedMapCounty = countyObj ? countyObj.County : null;
+    const banner = document.getElementById("mapSelectedBanner");
+    const bannerText = document.getElementById("mapSelectedText");
+    if (countyObj) {
+      banner.classList.add("visible");
+      bannerText.innerHTML = `<strong>${countyObj.County} County</strong> (${countyObj.Status}) • 2-Yr Cut: <strong>$${countyObj.Cum_M.toFixed(1)}M</strong> (${countyObj.Cum_Pct.toFixed(1)}%) • Service Loss: <strong>-$${Math.abs(countyObj.Per_HH).toLocaleString()}/hh</strong>`;
+      if (openMobileDrawer) {
+        document.getElementById("drawerTitle").textContent = `${countyObj.County} County Fiscal Exposure`;
+        document.getElementById("drawerBody").innerHTML = detailHTML(countyObj);
+        document.getElementById("drawer").classList.add("open");
+      }
+    } else {
+      banner.classList.remove("visible");
+    }
+    d3.selectAll(".county-path").classed("selected", d => {
+      const c = d.countyObj;
+      return c && c.County === selectedMapCounty;
+    });
+    document.querySelectorAll(".bar-row").forEach(r => {
+      r.classList.toggle("highlighted", r.dataset.county === selectedMapCounty);
+    });
+  }
 
-    const topPerHH = [...allCounties].sort((a, b) => a.Per_HH - b.Per_HH).slice(0, 15);
-    const maxPerHH = Math.max(...topPerHH.map(c => Math.abs(c.Per_HH)), 1);
-    document.getElementById("chartPerHH").innerHTML = topPerHH.map((c, idx) => {
-      const pctWidth = (Math.abs(c.Per_HH) / maxPerHH) * 100;
-      const isRet = c.Status === "Active Retrenchment";
+  function updateFloridaMapColors() {
+    if (!flGeoFeatures) return;
+    const metricKey = document.getElementById("mapMetricSelect").value;
+    const statusFilter = document.getElementById("mapStatusFilter").value;
+    const cfg = METRIC_CONFIG[metricKey];
+
+    const gradEl = document.getElementById("legendGradient");
+    const minEl = document.getElementById("legendMin");
+    const midEl = document.getElementById("legendMid");
+    const maxEl = document.getElementById("legendMax");
+
+    let colorFn;
+    if (cfg.categorical) {
+      gradEl.style.background = "linear-gradient(90deg, #dc2626 0%, #dc2626 25%, #d97706 25%, #d97706 50%, #2563eb 50%, #2563eb 75%, #94a3b8 75%, #94a3b8 100%)";
+      minEl.textContent = "Retrenchment (Red)";
+      midEl.textContent = "Watch (Amber) • Monitor (Blue)";
+      maxEl.textContent = "Baseline (Slate)";
+      colorFn = c => statusColor(c.Status);
+    } else {
+      const vals = allCounties.map(cfg.getVal).filter(v => !isNaN(v)).sort((a, b) => a - b);
+      const minV = vals[0] || 0;
+      const maxV = vals[vals.length - 1] || 1;
+      const p75 = vals[Math.floor(vals.length * 0.85)] || maxV;
+      gradEl.style.background = `linear-gradient(90deg, ${cfg.palette.join(", ")})`;
+      minEl.textContent = cfg.formatVal(minV);
+      midEl.textContent = cfg.formatVal((minV + p75) / 2);
+      maxEl.textContent = cfg.formatVal(maxV);
+      const scale = d3.scaleLinear()
+        .domain([minV, minV + (p75 - minV) * 0.45, p75, maxV])
+        .range(cfg.palette)
+        .clamp(true);
+      colorFn = c => scale(cfg.getVal(c));
+    }
+
+    d3.selectAll(".county-path")
+      .attr("fill", d => d.countyObj ? colorFn(d.countyObj) : "#cbd5e1")
+      .classed("dimmed", d => {
+        if (!d.countyObj || statusFilter === "ALL") return false;
+        if (statusFilter === "UPDATED") return !d.countyObj.Is_Recent_72h;
+        return d.countyObj.Status !== statusFilter;
+      });
+  }
+
+  async function initFloridaMap() {
+    const stage = document.getElementById("flMapStage");
+    const loading = document.getElementById("flMapLoading");
+    try {
+      const us = await d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json");
+      const allUsCounties = topojson.feature(us, us.objects.counties).features;
+      const flCounties = allUsCounties.filter(f => String(f.id).padStart(5, "0").startsWith("12"));
+
+      const countyByKey = new Map(allCounties.map(c => [normalizeCountyKey(c.County), c]));
+      flCounties.forEach(f => {
+        const key = normalizeCountyKey(f.properties && f.properties.name);
+        f.countyObj = countyByKey.get(key) || null;
+      });
+      flGeoFeatures = flCounties;
+
+      if (loading) loading.remove();
+      const width = 760, height = 560;
+      const projection = d3.geoMercator().fitExtent([[6, 6], [width - 6, height - 6]], {
+        type: "FeatureCollection",
+        features: flCounties
+      });
+      const pathGen = d3.geoPath().projection(projection);
+      const tip = document.getElementById("tooltip");
+
+      const svg = d3.select(stage)
+        .append("svg")
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("preserveAspectRatio", "xMidYMid meet")
+        .attr("role", "img")
+        .attr("aria-label", "Interactive State of Florida 67-County Fiscal Impact Heat Map");
+
+      svg.selectAll("path")
+        .data(flCounties)
+        .join("path")
+        .attr("class", "county-path")
+        .attr("d", pathGen)
+        .on("mousemove", (event, d) => {
+          if (window.innerWidth < 768 || !d.countyObj) return;
+          tip.innerHTML = detailHTML(d.countyObj);
+          tip.style.display = "block";
+          tip.style.left = Math.min(event.clientX + 14, window.innerWidth - 370) + "px";
+          tip.style.top = Math.min(event.clientY + 14, window.innerHeight - 230) + "px";
+        })
+        .on("mouseleave", () => {
+          tip.style.display = "none";
+        })
+        .on("click", (event, d) => {
+          if (!d.countyObj) return;
+          selectCountyOnMap(d.countyObj, true);
+        });
+
+      updateFloridaMapColors();
+    } catch (err) {
+      if (loading) {
+        loading.textContent = "Unable to load map boundary layer offline; use the Top 10 chart or 67-county table below.";
+      }
+    }
+  }
+
+  function renderTop10Chart() {
+    const metricKey = document.getElementById("barMetricSelect").value;
+    const tierFilter = document.getElementById("barTierSelect").value;
+    const cfg = METRIC_CONFIG[metricKey];
+
+    const pool = tierFilter === "ALL"
+      ? [...allCounties]
+      : allCounties.filter(c => c.Status === tierFilter);
+
+    const top10 = pool.sort((a, b) => cfg.getVal(b) - cfg.getVal(a)).slice(0, 10);
+    const maxVal = Math.max(...top10.map(cfg.getVal), 1);
+
+    const tierLabel = tierFilter === "ALL" ? "Top 10 Counties" : `Top ${top10.length} (${tierFilter})`;
+    document.getElementById("top10Title").textContent = `${tierLabel}: ${cfg.title}`;
+
+    const container = document.getElementById("chartTop10");
+    if (top10.length === 0) {
+      container.innerHTML = `<div style="font-size:0.84rem;color:var(--slate);padding:1rem 0;">No counties match this tier filter.</div>`;
+      return;
+    }
+
+    container.innerHTML = top10.map((c, idx) => {
+      const val = cfg.getVal(c);
+      const pctWidth = (val / maxVal) * 100;
+      const tierClass = statusTierClass(c.Status);
+      const isSelected = c.County === selectedMapCounty;
       return `
-        <div class="bar-row" data-county="${c.County}">
+        <div class="bar-row ${isSelected ? "highlighted" : ""}" data-county="${c.County}">
           <div class="bar-name">${idx + 1}. ${c.County}</div>
-          <div class="bar-track"><div class="bar-fill ${isRet ? "retrench" : ""}" style="width:${pctWidth}%"></div></div>
-          <div class="bar-val">-$${Math.abs(c.Per_HH).toLocaleString()}</div>
+          <div class="bar-track"><div class="bar-fill ${tierClass}" style="width:${pctWidth}%"></div></div>
+          <div class="bar-val">${cfg.format(c)}</div>
         </div>`;
     }).join("");
 
     const tip = document.getElementById("tooltip");
-    document.querySelectorAll(".bar-row").forEach(row => {
+    container.querySelectorAll(".bar-row").forEach(row => {
       const c = allCounties.find(x => x.County === row.dataset.county);
       if (!c) return;
       row.addEventListener("mousemove", e => {
@@ -705,13 +1114,11 @@
         tip.innerHTML = detailHTML(c);
         tip.style.display = "block";
         tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 370) + "px";
-        tip.style.top = Math.min(e.clientY + 14, window.innerHeight - 200) + "px";
+        tip.style.top = Math.min(e.clientY + 14, window.innerHeight - 230) + "px";
       });
       row.addEventListener("mouseleave", () => { tip.style.display = "none"; });
       row.addEventListener("click", () => {
-        document.getElementById("drawerTitle").textContent = `${c.County} County Fiscal Exposure`;
-        document.getElementById("drawerBody").innerHTML = detailHTML(c);
-        document.getElementById("drawer").classList.add("open");
+        selectCountyOnMap(c, true);
       });
     });
   }
@@ -761,6 +1168,21 @@
       </tr>
     `).join("");
   }
+
+  document.getElementById("mapMetricSelect").addEventListener("change", updateFloridaMapColors);
+  document.getElementById("mapStatusFilter").addEventListener("change", updateFloridaMapColors);
+  document.getElementById("clearMapSelection").addEventListener("click", () => selectCountyOnMap(null, false));
+
+  document.getElementById("barMetricSelect").addEventListener("change", e => {
+    const val = e.target.value;
+    const mapSel = document.getElementById("mapMetricSelect");
+    if (mapSel && mapSel.querySelector(`option[value="${val}"]`)) {
+      mapSel.value = val;
+      updateFloridaMapColors();
+    }
+    renderTop10Chart();
+  });
+  document.getElementById("barTierSelect").addEventListener("change", renderTop10Chart);
 
   document.querySelectorAll("#countyTable th").forEach(th => {
     th.addEventListener("click", () => {

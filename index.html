@@ -65,6 +65,45 @@
     section { margin-top: 1.75rem; }
     h2 { font-size: 1.25rem; color: var(--navy); margin-bottom: 0.75rem; font-weight: 800; }
 
+    .incidence-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin-top: 1rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .incidence-card h3 {
+      font-size: 1rem;
+      color: var(--navy);
+      margin-bottom: 0.25rem;
+    }
+    .incidence-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 0.65rem;
+    }
+    .incidence-table th {
+      background: #f1f5f9;
+      color: var(--navy);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.55rem 0.6rem;
+      border-bottom: 2px solid var(--border);
+      position: static;
+      cursor: default;
+    }
+    .incidence-table th:hover { background: #f1f5f9; }
+    .incidence-table td {
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .net-win { color: var(--green); font-weight: 700; }
+    .net-loss { color: var(--red); font-weight: 700; }
+
     .kpi-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 0.85rem;
@@ -290,6 +329,47 @@
         <div class="kpi-sub" id="watchCountVal">+ 6 Suburban Cliff Watch-List Counties</div>
       </div>
     </div>
+
+    <div class="incidence-card">
+      <h3>Who Pays vs. Who Saves: Resident Incidence Breakdown</h3>
+      <p class="panel-note" style="margin-bottom:0.25rem;">Local revenue cuts reduce shared public services and shift costs toward fees or assessments across <strong>100% of households</strong>, while direct tax savings accrue primarily to established homestead owners (U.S. Census ACS: ~67.6% owner-occupied / ~32.4% renter households statewide).</p>
+      <div style="overflow-x:auto;">
+        <table class="incidence-table">
+          <thead>
+            <tr>
+              <th>Resident Group</th>
+              <th>FL Household Share</th>
+              <th>Direct Amendment 3 Tax Relief</th>
+              <th>Local Service / Fee Exposure</th>
+              <th>Net Household Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Established Homestead Owners</strong><br><span style="font-size:0.75rem;color:var(--slate);">FL residents on or before Dec. 31, 2026</span></td>
+              <td>~58%–62%</td>
+              <td><strong>High:</strong> Non-school exemption rises to $150K (2027) and $250K (2028)</td>
+              <td><strong>Full:</strong> Absorbs service cuts, user fees, or special assessments</td>
+              <td class="net-win">Net Winner (Tax cut exceeds local service/fee shift)</td>
+            </tr>
+            <tr>
+              <td><strong>New Florida Homebuyers</strong><br><span style="font-size:0.75rem;color:var(--slate);">Residency established on/after Jan. 1, 2027</span></td>
+              <td>~5%–8%</td>
+              <td><strong>Capped (Years 1–4):</strong> Limited to $50K non-school exemption until year 5</td>
+              <td><strong>Full:</strong> Absorbs immediate service cuts or replacement fees</td>
+              <td class="net-loss">Net Loss in Years 1–4 (Full local tax + service/fee cuts)</td>
+            </tr>
+            <tr>
+              <td><strong>Renters &amp; Non-Homestead</strong><br><span style="font-size:0.75rem;color:var(--slate);">~3.0M renter households statewide</span></td>
+              <td>~32.4%</td>
+              <td><strong>$0 Direct Savings:</strong> No homestead exemption (5% cap only slows future landlord assessment hikes)</td>
+              <td><strong>Full:</strong> Absorbs service cuts + risk of fee/assessment pass-throughs</td>
+              <td class="net-loss">Pure Net Loss ($0 tax relief + full service/fee exposure)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section id="recent-updates">
@@ -300,7 +380,7 @@
 
   <section id="charts">
     <h2>3. Hardest Hit Counties</h2>
-    <p class="panel-note">Top 15 Florida counties across total cumulative revenue cut, percentage of general revenue lost, and 2-year impact per resident household (U.S. Census ACS 2024 households). Hover or tap any bar for details; red bars denote enacted retrenchment.</p>
+    <p class="panel-note">Top 15 Florida counties across total 2-year cumulative revenue cut, percentage of general revenue lost, and <strong>2-year local service/fee loss per resident household</strong> (affecting all households, including renters who receive $0 in homestead tax relief). Hover or tap any bar to compare total service loss against estimated gross savings per homestead.</p>
     <div class="chart-grid">
       <div class="panel">
         <h3>Panel A: 2-Year Cumulative Dollar Cut ($M)</h3>
@@ -311,7 +391,7 @@
         <div id="chartPct"></div>
       </div>
       <div class="panel">
-        <h3>Panel C: 2-Year Impact per Resident Household ($)</h3>
+        <h3>Panel C: 2-Yr Service/Fee Loss per Household ($)</h3>
         <div id="chartPerHH"></div>
       </div>
     </div>
@@ -322,14 +402,15 @@
     <div class="controls">
       <input type="search" id="searchInput" placeholder="Filter by county, region, or action..." />
       <button class="chip-btn active" data-filter="ALL">All 67 Counties</button>
-      <button class="chip-btn" data-filter="UPDATED" id="recentChipBtn">Updated (Last 7 Days)</button>
+      <button class="chip-btn" data-filter="UPDATED" id="recentChipBtn">Updated (Last 72h)</button>
       <button class="chip-btn" data-filter="Active Retrenchment">Active Retrenchment</button>
       <button class="chip-btn" data-filter="Watch List">Watch List</button>
       <button class="chip-btn" data-filter="Monitoring">Monitoring</button>
       <select id="mobileSortSelect" aria-label="Sort counties">
         <option value="Cum_M:asc">Sort: Largest Dollar Cut ($M)</option>
         <option value="Cum_Pct:asc">Sort: Largest % Revenue Loss</option>
-        <option value="Per_HH:asc">Sort: Largest Impact per Household ($)</option>
+        <option value="Per_HH:asc">Sort: Largest Service/Fee Loss per Household ($)</option>
+        <option value="Est_Homestead_Savings:desc">Sort: Largest Est. Savings per Homestead ($)</option>
         <option value="County:asc">Sort: County (A–Z)</option>
         <option value="Homestead_Pct:desc">Sort: Highest Homestead %</option>
         <option value="Last_Updated:desc">Sort: Most Recently Updated</option>
@@ -349,7 +430,8 @@
             <th data-col="FY29_Pct" class="num">FY 28-29 (%) ↕</th>
             <th data-col="Cum_M" class="num">2-Yr Cum ($M) ↕</th>
             <th data-col="Cum_Pct" class="num">2-Yr Cum (%) ↕</th>
-            <th data-col="Per_HH" class="num">Per Household ↕</th>
+            <th data-col="Per_HH" class="num">Service Loss / HH ↕</th>
+            <th data-col="Est_Homestead_Savings" class="num">Est. Savings / Homestead ↕</th>
             <th data-col="Status">Status ↕</th>
             <th data-col="Last_Updated">Updated ↕</th>
             <th data-col="Notes">Documented Actions / Notes ↕</th>
@@ -382,6 +464,7 @@
   let sortDir = "asc";
 
   let cutoffDateStr = "";
+  let cutoff72hStr = "";
 
   function normalizeISODate(raw) {
     const s = String(raw || "").trim();
@@ -399,16 +482,18 @@
     return "";
   }
 
-  function computeRolling7DayCutoff(rows) {
+  function computeRollingCutoffs(rows) {
     const todayStr = new Date().toISOString().slice(0, 10);
     const validDates = rows.map(r => r.Last_Updated).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     const maxSheetDate = validDates.length ? validDates[validDates.length - 1] : todayStr;
     const anchorStr = maxSheetDate > todayStr ? maxSheetDate : todayStr;
     const anchorMs = Date.parse(anchorStr + "T00:00:00Z");
-    const cutoffMs = anchorMs - (7 * 24 * 60 * 60 * 1000);
+    const cutoff7dMs = anchorMs - (7 * 24 * 60 * 60 * 1000);
+    const cutoff72hMs = anchorMs - (3 * 24 * 60 * 60 * 1000);
     return {
       anchorStr,
-      cutoffStr: new Date(cutoffMs).toISOString().slice(0, 10)
+      cutoff7dStr: new Date(cutoff7dMs).toISOString().slice(0, 10),
+      cutoff72hStr: new Date(cutoff72hMs).toISOString().slice(0, 10)
     };
   }
 
@@ -416,11 +501,14 @@
     const status = r.Status === "Nov. 2026 Retrenchment" ? "Active Retrenchment" : (r.Status || "Baseline");
     const lastUpd = normalizeISODate(r.Last_Updated);
     const cumM = Number(r.Cum_M);
+    const hsPct = Number(r.Homestead_Pct);
     const hh = COUNTY_HOUSEHOLDS[String(r.County || "").trim()] || 0;
     const perHH = hh > 0 ? Math.round((cumM * 1000000) / hh) : 0;
+    const homesteadHH = hh > 0 && hsPct > 0 ? hh * (hsPct / 100) : 0;
+    const estHomesteadSavings = homesteadHH > 0 ? Math.round((Math.abs(cumM) * 1000000) / homesteadHH) : 0;
     return {
       ...r,
-      Homestead_Pct: Number(r.Homestead_Pct),
+      Homestead_Pct: hsPct,
       FY28_M: Number(r.FY28_M),
       FY28_Pct: Number(r.FY28_Pct),
       FY29_M: Number(r.FY29_M),
@@ -429,9 +517,11 @@
       Cum_Pct: Number(r.Cum_Pct),
       Households: hh,
       Per_HH: perHH,
+      Est_Homestead_Savings: estHomesteadSavings,
       Status: status,
       Last_Updated: lastUpd,
-      Is_Recent_7d: false
+      Is_Recent_7d: false,
+      Is_Recent_72h: false
     };
   }
 
@@ -478,18 +568,21 @@
       allCounties = FALLBACK_DATA.map(normalizeRow);
     }
 
-    const { anchorStr, cutoffStr } = computeRolling7DayCutoff(allCounties);
-    cutoffDateStr = cutoffStr;
+    const { anchorStr, cutoff7dStr, cutoff72hStr: c72 } = computeRollingCutoffs(allCounties);
+    cutoffDateStr = cutoff7dStr;
+    cutoff72hStr = c72;
     allCounties.forEach(c => {
-      c.Is_Recent_7d = /^\d{4}-\d{2}-\d{2}$/.test(c.Last_Updated) && c.Last_Updated >= cutoffDateStr;
+      const valid = /^\d{4}-\d{2}-\d{2}$/.test(c.Last_Updated);
+      c.Is_Recent_7d = valid && c.Last_Updated >= cutoffDateStr;
+      c.Is_Recent_72h = valid && c.Last_Updated >= cutoff72hStr;
     });
 
     const latest = allCounties.map(c => c.Last_Updated).filter(Boolean).sort().pop();
     if (latest) document.getElementById("lastUpdatedBadge").textContent = `Last Updated: ${latest}`;
 
-    const recentCount = allCounties.filter(c => c.Is_Recent_7d).length;
+    const recent72Count = allCounties.filter(c => c.Is_Recent_72h).length;
     const chipBtn = document.getElementById("recentChipBtn");
-    if (chipBtn) chipBtn.textContent = `Updated (Last 7 Days: ${recentCount})`;
+    if (chipBtn) chipBtn.textContent = `Updated (Last 72h: ${recent72Count})`;
 
     const retrenchCount = allCounties.filter(c => c.Status === "Active Retrenchment").length;
     const watchCount = allCounties.filter(c => c.Status === "Watch List").length;
@@ -550,11 +643,15 @@
   function detailHTML(c) {
     return `
       <div style="margin-bottom:0.35rem;"><strong>${c.County} County</strong> • <span style="opacity:0.85;">${c.Region}</span></div>
-      <div>Homestead Share: <strong>${c.Homestead_Pct.toFixed(1)}%</strong> • Status: <strong>${c.Status}</strong></div>
+      <div>Homestead Roll Share: <strong>${c.Homestead_Pct.toFixed(1)}%</strong> • Status: <strong>${c.Status}</strong></div>
       <div style="margin-top:0.35rem;">FY 2027–28: <strong>$${c.FY28_M.toFixed(1)}M</strong> (${c.FY28_Pct.toFixed(1)}%)</div>
       <div>FY 2028–29: <strong>$${c.FY29_M.toFixed(1)}M</strong> (${c.FY29_Pct.toFixed(1)}%)</div>
-      <div>2-Yr Cumulative: <strong>$${c.Cum_M.toFixed(1)}M</strong> (${c.Cum_Pct.toFixed(1)}%)</div>
-      <div>2-Yr Per Household: <strong>$${c.Per_HH.toLocaleString()}</strong> (${c.Households.toLocaleString()} households)</div>
+      <div>2-Yr Cumulative Cut: <strong>$${c.Cum_M.toFixed(1)}M</strong> (${c.Cum_Pct.toFixed(1)}%)</div>
+      <div style="margin-top:0.35rem;padding-top:0.35rem;border-top:1px solid rgba(148,163,184,0.3);">
+        <div>2-Yr Service/Fee Loss (All Households): <strong>-$${Math.abs(c.Per_HH).toLocaleString()}</strong>/hh</div>
+        <div>Est. 2-Yr Gross Tax Cut (Homesteads Only): <strong>+$${c.Est_Homestead_Savings.toLocaleString()}</strong></div>
+        <div style="font-size:0.75rem;opacity:0.8;">Renters &amp; new buyers (&lt;5 yrs): $0 enhanced homestead cut</div>
+      </div>
       <div style="margin-top:0.45rem;opacity:0.9;font-size:0.8rem;">${c.Notes}</div>
     `;
   }
@@ -633,7 +730,7 @@
     const filtered = allCounties.filter(c => {
       const matchFilter =
         activeFilter === "ALL" ? true :
-        activeFilter === "UPDATED" ? c.Is_Recent_7d :
+        activeFilter === "UPDATED" ? c.Is_Recent_72h :
         c.Status === activeFilter;
       const matchSearch = !q || [c.County, c.Region, c.Status, c.Notes].some(v => String(v).toLowerCase().includes(q));
       return matchFilter && matchSearch;
@@ -647,7 +744,7 @@
 
     document.getElementById("tableBody").innerHTML = filtered.map(c => `
       <tr>
-        <td><strong>${c.County}</strong>${c.Is_Recent_7d ? '<span class="new-tag">NEW</span>' : ''}</td>
+        <td><strong>${c.County}</strong>${c.Is_Recent_72h ? '<span class="new-tag">72H</span>' : ''}</td>
         <td>${c.Region}</td>
         <td class="num">${c.Homestead_Pct.toFixed(1)}%</td>
         <td class="num">$${c.FY28_M.toFixed(1)}M</td>
@@ -656,7 +753,8 @@
         <td class="num">${c.FY29_Pct.toFixed(1)}%</td>
         <td class="num"><strong>$${c.Cum_M.toFixed(1)}M</strong></td>
         <td class="num"><strong>${c.Cum_Pct.toFixed(1)}%</strong></td>
-        <td class="num">-$${Math.abs(c.Per_HH).toLocaleString()}</td>
+        <td class="num" style="color:var(--red);">-$${Math.abs(c.Per_HH).toLocaleString()}</td>
+        <td class="num" style="color:var(--green);">+$${c.Est_Homestead_Savings.toLocaleString()}</td>
         <td>${statusPill(c.Status)}</td>
         <td style="white-space:nowrap;">${c.Last_Updated}</td>
         <td>${c.Notes}</td>

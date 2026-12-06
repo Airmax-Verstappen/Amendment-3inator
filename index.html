@@ -77,17 +77,88 @@
     .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--navy); margin: 0.2rem 0; }
     .kpi-sub { font-size: 0.8rem; color: var(--slate); }
 
-    .brief-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 0.85rem;
+    .brief-carousel-wrap {
+      position: relative;
     }
+    .brief-carousel {
+      display: flex;
+      flex-direction: row;
+      gap: 0.75rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 0.25rem 0.15rem 0.75rem;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      align-items: flex-start;
+    }
+    .brief-carousel::-webkit-scrollbar { height: 6px; }
+    .brief-carousel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .brief-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-left: 4px solid var(--red); border-radius: 8px; padding: 0.9rem 1rem;
+      flex: 0 0 245px;
+      scroll-snap-align: start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      cursor: pointer;
+      transition: flex-basis 0.24s ease, box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .brief-card.legislative { border-left-color: var(--blue); }
-    .brief-card h3 { font-size: 0.95rem; color: var(--navy); margin-bottom: 0.3rem; }
-    .brief-card p { font-size: 0.84rem; color: #334155; }
+    .brief-card h3 {
+      font-size: 0.86rem;
+      color: var(--navy);
+      margin-bottom: 0.25rem;
+      line-height: 1.25;
+    }
+    .brief-card .brief-meta {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--slate);
+      margin-bottom: 0.25rem;
+    }
+    .brief-card p {
+      font-size: 0.8rem;
+      color: #334155;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .brief-card .expand-hint {
+      display: inline-block;
+      margin-top: 0.35rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--blue);
+    }
+    @media (hover: hover) {
+      .brief-card:hover {
+        flex-basis: 375px;
+        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.13);
+        transform: translateY(-2px);
+        border-color: #94a3b8;
+        z-index: 5;
+      }
+      .brief-card:hover p {
+        -webkit-line-clamp: unset;
+        overflow: visible;
+      }
+      .brief-card:hover .expand-hint { display: none; }
+    }
+    .brief-card.expanded {
+      flex-basis: 375px;
+      max-width: 88vw;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.13);
+      border-color: #94a3b8;
+      z-index: 5;
+    }
+    .brief-card.expanded p {
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+    .brief-card.expanded .expand-hint { display: none; }
 
     .chart-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem;
@@ -190,7 +261,7 @@
 <nav class="jump-bar">
   <a href="#summary">Statewide Summary</a>
   <a href="#recent-updates">Recent Developments (Last 7 Days)</a>
-  <a href="#charts">Top 15 Charts (Figure 2)</a>
+  <a href="#charts">Hardest Hit Counties</a>
   <a href="#appendix">67-County Sortable Appendix</a>
 </nav>
 
@@ -224,20 +295,24 @@
   <section id="recent-updates">
     <h2 id="recentUpdatesHeading">2. Recent Developments (Last 7 Days): Pauses, Cuts &amp; Cancellations</h2>
     <p class="panel-note" id="recentUpdatesSub">Automatically populated from your approved Google Sheet updates within the trailing 7-day window.</p>
-    <div class="brief-grid" id="recentUpdatesGrid"></div>
+    <div class="brief-carousel-wrap"><div class="brief-carousel" id="recentUpdatesGrid"></div></div>
   </section>
 
   <section id="charts">
-    <h2>3. Figure 2: Top 15 Counties by Dollar Cuts vs. General Revenue % Loss</h2>
-    <p class="panel-note">Hover over any bar on desktop—or tap any bar on iPhone/iPad—to inspect full multi-year breakdowns and local budget actions. Red bars denote enacted retrenchment.</p>
+    <h2>3. Hardest Hit Counties</h2>
+    <p class="panel-note">Top 15 Florida counties across total cumulative revenue cut, percentage of general revenue lost, and 2-year impact per resident household (U.S. Census ACS 2024 households). Hover or tap any bar for details; red bars denote enacted retrenchment.</p>
     <div class="chart-grid">
       <div class="panel">
-        <h3>Panel A: Top 15 by 2-Year Cumulative Dollar Cut ($M)</h3>
+        <h3>Panel A: 2-Year Cumulative Dollar Cut ($M)</h3>
         <div id="chartDollar"></div>
       </div>
       <div class="panel">
-        <h3>Panel B: Top 15 by 2-Year Cumulative General Revenue Loss (%)</h3>
+        <h3>Panel B: 2-Year Cumulative General Revenue Loss (%)</h3>
         <div id="chartPct"></div>
+      </div>
+      <div class="panel">
+        <h3>Panel C: 2-Year Impact per Resident Household ($)</h3>
+        <div id="chartPerHH"></div>
       </div>
     </div>
   </section>
@@ -254,6 +329,7 @@
       <select id="mobileSortSelect" aria-label="Sort counties">
         <option value="Cum_M:asc">Sort: Largest Dollar Cut ($M)</option>
         <option value="Cum_Pct:asc">Sort: Largest % Revenue Loss</option>
+        <option value="Per_HH:asc">Sort: Largest Impact per Household ($)</option>
         <option value="County:asc">Sort: County (A–Z)</option>
         <option value="Homestead_Pct:desc">Sort: Highest Homestead %</option>
         <option value="Last_Updated:desc">Sort: Most Recently Updated</option>
@@ -273,6 +349,7 @@
             <th data-col="FY29_Pct" class="num">FY 28-29 (%) ↕</th>
             <th data-col="Cum_M" class="num">2-Yr Cum ($M) ↕</th>
             <th data-col="Cum_Pct" class="num">2-Yr Cum (%) ↕</th>
+            <th data-col="Per_HH" class="num">Per Household ↕</th>
             <th data-col="Status">Status ↕</th>
             <th data-col="Last_Updated">Updated ↕</th>
             <th data-col="Notes">Documented Actions / Notes ↕</th>
@@ -296,6 +373,7 @@
 
 <script>
   const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTpisWVv2spEKdZ5rY8k93d4nVMiQ9VgXUN6L9IZgSP0Z6GI0ZaZNnl3wswTqOZ54kEOLMtJxLlg_cP/pub?gid=0&single=true&output=csv";
+  const COUNTY_HOUSEHOLDS = {"Alachua":116786,"Baker":9165,"Bay":78778,"Bradford":9278,"Brevard":257695,"Broward":753956,"Calhoun":4636,"Charlotte":90542,"Citrus":71291,"Clay":83707,"Collier":165875,"Columbia":27430,"DeSoto":12824,"Dixie":6236,"Duval":415128,"Escambia":129027,"Flagler":52582,"Franklin":4949,"Gadsden":16872,"Gilchrist":7151,"Glades":4500,"Gulf":5944,"Hamilton":4281,"Hardee":8219,"Hendry":14130,"Hernando":82475,"Highlands":46879,"Hillsborough":583192,"Holmes":7011,"Indian River":70816,"Jackson":17276,"Jefferson":5751,"Lafayette":2632,"Lake":164497,"Lee":327803,"Leon":122597,"Levy":18562,"Liberty":2563,"Madison":6976,"Manatee":176747,"Marion":164881,"Martin":67801,"Miami-Dade":975411,"Monroe":34405,"Nassau":39307,"Okaloosa":85411,"Okeechobee":15113,"Orange":527776,"Osceola":142794,"Palm Beach":605430,"Pasco":236163,"Pinellas":428473,"Polk":289425,"Putnam":31360,"Santa Rosa":72605,"Sarasota":212204,"Seminole":187248,"St. Johns":115794,"St. Lucie":137453,"Sumter":70318,"Suwannee":16112,"Taylor":7976,"Union":4316,"Volusia":241881,"Wakulla":12745,"Walton":34362,"Washington":9287};
   const FALLBACK_DATA = [{"County":"Alachua","Region":"North Central","Homestead_Pct":53.4,"FY28_M":-21.2,"FY28_Pct":-7.8,"FY29_M":-44.1,"FY29_Pct":-16.2,"Cum_M":-65.3,"Cum_Pct":-24.0,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"University institutional tax-exempt roll buffers commercial corridor.","Updated_Since_1130":false},{"County":"Baker","Region":"Northeast Rural","Homestead_Pct":69.8,"FY28_M":-2.4,"FY28_Pct":-10.5,"FY29_M":-5.0,"FY29_Pct":-21.9,"Cum_M":-7.4,"Cum_Pct":-32.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Commuter residential base with modest commercial tax base.","Updated_Since_1130":false},{"County":"Bay","Region":"Northwest Coastal","Homestead_Pct":51.2,"FY28_M":-18.6,"FY28_Pct":-6.4,"FY29_M":-38.8,"FY29_Pct":-13.3,"Cum_M":-57.4,"Cum_Pct":-19.7,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Tourism corridors and non-homestead coastal vacation properties mitigate exposure.","Updated_Since_1130":false},{"County":"Bradford","Region":"North Central Rural","Homestead_Pct":67.5,"FY28_M":-1.9,"FY28_Pct":-9.8,"FY29_M":-4.0,"FY29_Pct":-20.4,"Cum_M":-5.9,"Cum_Pct":-30.2,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agricultural and correctional facility economy; limited commercial growth.","Updated_Since_1130":false},{"County":"Brevard","Region":"Space Coast \/ Suburban","Homestead_Pct":68.5,"FY28_M":-104.6,"FY28_Pct":-9.8,"FY29_M":-218.0,"FY29_Pct":-20.4,"Cum_M":-322.6,"Cum_Pct":-30.2,"Status":"Monitoring","Last_Updated":"2026-12-01","Notes":"Low baseline millage after 20% cuts over 5 years creates fire\/EMS pressure.","Updated_Since_1130":false},{"County":"Broward","Region":"Urban Core","Homestead_Pct":58.5,"FY28_M":-249.6,"FY28_Pct":-6.8,"FY29_M":-520.0,"FY29_Pct":-14.2,"Cum_M":-769.6,"Cum_Pct":-21.0,"Status":"Monitoring","Last_Updated":"2026-12-01","Notes":"High absolute dollar impact across countywide general fund.","Updated_Since_1130":false},{"County":"Calhoun","Region":"Rural Panhandle","Homestead_Pct":70.4,"FY28_M":-0.9,"FY28_Pct":-11.2,"FY29_M":-1.9,"FY29_Pct":-23.3,"Cum_M":-2.8,"Cum_Pct":-34.5,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Small timberland and agricultural tax base with high homestead ratio.","Updated_Since_1130":false},{"County":"Charlotte","Region":"Southwest Coastal","Homestead_Pct":64.5,"FY28_M":-26.5,"FY28_Pct":-9.1,"FY29_M":-55.2,"FY29_Pct":-18.9,"Cum_M":-81.7,"Cum_Pct":-28.0,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Substantial retiree residential base balanced by coastal non-homestead parcels.","Updated_Since_1130":false},{"County":"Citrus","Region":"Nature Coast Suburban","Homestead_Pct":75.1,"FY28_M":-16.8,"FY28_Pct":-13.2,"FY29_M":-35.0,"FY29_Pct":-27.5,"Cum_M":-51.8,"Cum_Pct":-40.7,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"Rural-suburban transition county facing potential reductions in road maintenance and public library services.","Updated_Since_1130":false},{"County":"Clay","Region":"Northeast Suburban","Homestead_Pct":73.5,"FY28_M":-28.4,"FY28_Pct":-12.4,"FY29_M":-59.2,"FY29_Pct":-25.8,"Cum_M":-87.6,"Cum_Pct":-38.2,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High-growth bedroom community dependent on residential ad valorem collections.","Updated_Since_1130":false},{"County":"Collier","Region":"Southwest Coastal","Homestead_Pct":41.8,"FY28_M":-52.1,"FY28_Pct":-4.5,"FY29_M":-108.5,"FY29_Pct":-9.4,"Cum_M":-160.6,"Cum_Pct":-13.9,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Extensive luxury second-home and seasonal market lowers homestead exposure.","Updated_Since_1130":false},{"County":"Columbia","Region":"North Central","Homestead_Pct":66.2,"FY28_M":-4.8,"FY28_Pct":-9.5,"FY29_M":-10.0,"FY29_Pct":-19.8,"Cum_M":-14.8,"Cum_Pct":-29.3,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Interstate transit corridor supports commercial warehousing and distribution.","Updated_Since_1130":false},{"County":"DeSoto","Region":"South Central Rural","Homestead_Pct":63.8,"FY28_M":-2.1,"FY28_Pct":-8.9,"FY29_M":-4.4,"FY29_Pct":-18.5,"Cum_M":-6.5,"Cum_Pct":-27.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Heavy agricultural land classifications moderate ad valorem tax roll shifts.","Updated_Since_1130":false},{"County":"Dixie","Region":"Nature Coast Rural","Homestead_Pct":68.1,"FY28_M":-0.8,"FY28_Pct":-10.1,"FY29_M":-1.7,"FY29_Pct":-21.0,"Cum_M":-2.5,"Cum_Pct":-31.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Sparse rural population with commercial forestry and coastal wetlands.","Updated_Since_1130":false},{"County":"Duval","Region":"Urban Core","Homestead_Pct":59.4,"FY28_M":-127.2,"FY28_Pct":-7.4,"FY29_M":-265.0,"FY29_Pct":-15.4,"Cum_M":-392.2,"Cum_Pct":-22.8,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Nov. 30 - Dec. 2, 2026: City of Jacksonville finalizing workforce downsizing and service-reduction options for Jan. 2027 Council review; moratorium proposed on downtown developer incentives.","Updated_Since_1130":true},{"County":"Escambia","Region":"Northwest Coastal","Homestead_Pct":58.7,"FY28_M":-31.4,"FY28_Pct":-7.2,"FY29_M":-65.4,"FY29_Pct":-15.0,"Cum_M":-96.8,"Cum_Pct":-22.2,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Regional healthcare and naval aviation hubs provide diversified tax base.","Updated_Since_1130":false},{"County":"Flagler","Region":"Suburban Cliff","Homestead_Pct":79.4,"FY28_M":-23.0,"FY28_Pct":-17.0,"FY29_M":-47.8,"FY29_Pct":-35.4,"Cum_M":-70.8,"Cum_Pct":-52.4,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"Highest proportional exposure in the state; heavy reliance on residential homestead rolls in Palm Coast.","Updated_Since_1130":false},{"County":"Franklin","Region":"Northwest Coastal","Homestead_Pct":44.2,"FY28_M":-2.3,"FY28_Pct":-4.8,"FY29_M":-4.8,"FY29_Pct":-10.0,"Cum_M":-7.1,"Cum_Pct":-14.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Coastal vacation properties on barrier islands cushion ad valorem receipts.","Updated_Since_1130":false},{"County":"Gadsden","Region":"Capital Region","Homestead_Pct":65.4,"FY28_M":-2.7,"FY28_Pct":-9.2,"FY29_M":-5.6,"FY29_Pct":-19.2,"Cum_M":-8.3,"Cum_Pct":-28.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Fiscally constrained rural county with limited industrial assessment rolls.","Updated_Since_1130":false},{"County":"Gilchrist","Region":"North Central Rural","Homestead_Pct":71.0,"FY28_M":-1.1,"FY28_Pct":-11.4,"FY29_M":-2.3,"FY29_Pct":-23.7,"Cum_M":-3.4,"Cum_Pct":-35.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Small residential-agricultural tax base sensitive to property tax shifts.","Updated_Since_1130":false},{"County":"Glades","Region":"South Central Rural","Homestead_Pct":56.4,"FY28_M":-0.7,"FY28_Pct":-7.3,"FY29_M":-1.5,"FY29_Pct":-15.2,"Cum_M":-2.2,"Cum_Pct":-22.5,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agricultural and water management acreage dominates non-residential rolls.","Updated_Since_1130":false},{"County":"Gulf","Region":"Northwest Coastal","Homestead_Pct":46.8,"FY28_M":-1.8,"FY28_Pct":-5.2,"FY29_M":-3.8,"FY29_Pct":-10.8,"Cum_M":-5.6,"Cum_Pct":-16.0,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Significant coastal second-home ownership buffers homestead exemption impact.","Updated_Since_1130":false},{"County":"Hamilton","Region":"North Central Rural","Homestead_Pct":61.5,"FY28_M":-0.9,"FY28_Pct":-8.2,"FY29_M":-1.9,"FY29_Pct":-17.1,"Cum_M":-2.8,"Cum_Pct":-25.3,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Industrial mining properties support municipal ad valorem revenues.","Updated_Since_1130":false},{"County":"Hardee","Region":"Central Rural","Homestead_Pct":62.4,"FY28_M":-1.6,"FY28_Pct":-8.5,"FY29_M":-3.3,"FY29_Pct":-17.7,"Cum_M":-4.9,"Cum_Pct":-26.2,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Fertilizer production and agricultural land classifications sustain digest.","Updated_Since_1130":false},{"County":"Hendry","Region":"South Central Rural","Homestead_Pct":57.1,"FY28_M":-2.5,"FY28_Pct":-7.5,"FY29_M":-5.2,"FY29_Pct":-15.6,"Cum_M":-7.7,"Cum_Pct":-23.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agribusiness corporations anchor substantial commercial real estate base.","Updated_Since_1130":false},{"County":"Hernando","Region":"Nature Coast Suburban","Homestead_Pct":74.0,"FY28_M":-21.4,"FY28_Pct":-12.3,"FY29_M":-44.6,"FY29_Pct":-25.7,"Cum_M":-66.0,"Cum_Pct":-38.0,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"Rural-suburban transition county with high homestead concentration.","Updated_Since_1130":false},{"County":"Highlands","Region":"Central Heartland","Homestead_Pct":66.8,"FY28_M":-8.4,"FY28_Pct":-9.6,"FY29_M":-17.5,"FY29_Pct":-20.0,"Cum_M":-25.9,"Cum_Pct":-29.6,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Balanced mix of citrus production, motorsports, and residential subdivisions.","Updated_Since_1130":false},{"County":"Hillsborough","Region":"Urban Core","Homestead_Pct":60.1,"FY28_M":-213.6,"FY28_Pct":-7.5,"FY29_M":-445.0,"FY29_Pct":-15.6,"Cum_M":-658.6,"Cum_Pct":-23.1,"Status":"Monitoring","Last_Updated":"2026-12-01","Notes":"Major urban core exposure.","Updated_Since_1130":false},{"County":"Holmes","Region":"Rural Panhandle","Homestead_Pct":72.5,"FY28_M":-1.4,"FY28_Pct":-11.8,"FY29_M":-2.9,"FY29_Pct":-24.6,"Cum_M":-4.3,"Cum_Pct":-36.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High proportional rural homestead reliance.","Updated_Since_1130":false},{"County":"Indian River","Region":"Treasure Coast","Homestead_Pct":56.9,"FY28_M":-22.8,"FY28_Pct":-6.6,"FY29_M":-47.5,"FY29_Pct":-13.8,"Cum_M":-70.3,"Cum_Pct":-20.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High-value coastal barrier island residential rolls cushion municipal millage.","Updated_Since_1130":false},{"County":"Jackson","Region":"Northwest Rural","Homestead_Pct":67.2,"FY28_M":-2.8,"FY28_Pct":-9.7,"FY29_M":-5.8,"FY29_Pct":-20.2,"Cum_M":-8.6,"Cum_Pct":-29.9,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"State institutional facilities and peanut farming characterize local economy.","Updated_Since_1130":false},{"County":"Jefferson","Region":"Capital Region","Homestead_Pct":68.4,"FY28_M":-1.2,"FY28_Pct":-10.2,"FY29_M":-2.5,"FY29_Pct":-21.3,"Cum_M":-3.7,"Cum_Pct":-31.5,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Historic plantation acreage and timberland provide base ad valorem stability.","Updated_Since_1130":false},{"County":"Lafayette","Region":"North Central Rural","Homestead_Pct":69.1,"FY28_M":-0.5,"FY28_Pct":-10.4,"FY29_M":-1.0,"FY29_Pct":-21.7,"Cum_M":-1.5,"Cum_Pct":-32.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Smallest population base in Florida; dairy and agriculture prevail.","Updated_Since_1130":false},{"County":"Lake","Region":"Suburban Cliff","Homestead_Pct":77.6,"FY28_M":-41.5,"FY28_Pct":-15.8,"FY29_M":-86.5,"FY29_Pct":-33.0,"Cum_M":-128.0,"Cum_Pct":-48.8,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"High residential growth with limited industrial tax bases; facing structural realignments in emergency services funding.","Updated_Since_1130":false},{"County":"Lee","Region":"Southwest Coastal","Homestead_Pct":63.4,"FY28_M":-68.4,"FY28_Pct":-8.7,"FY29_M":-142.5,"FY29_Pct":-18.2,"Cum_M":-210.9,"Cum_Pct":-26.9,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 1, 2026: Board of County Commissioners voted to freeze ~80 vacant county positions and defer preliminary design contracts for municipal facilities and non-critical road expansions.","Updated_Since_1130":true},{"County":"Leon","Region":"Capital \/ Institutional","Homestead_Pct":62.0,"FY28_M":-23.1,"FY28_Pct":-9.4,"FY29_M":-48.2,"FY29_Pct":-19.6,"Cum_M":-71.3,"Cum_Pct":-29.0,"Status":"Active Retrenchment","Last_Updated":"2026-12-01","Notes":"City of Tallahassee \/ Leon Co.: Paused civic center and venue support allocations; enacted internal controls on departmental vacancies; suspended non-essential travel.","Updated_Since_1130":false},{"County":"Levy","Region":"Nature Coast","Homestead_Pct":67.9,"FY28_M":-3.1,"FY28_Pct":-10.0,"FY29_M":-6.5,"FY29_Pct":-20.8,"Cum_M":-9.6,"Cum_Pct":-30.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agricultural acreage and coastal fisheries comprise principal ad valorem rolls.","Updated_Since_1130":false},{"County":"Liberty","Region":"Rural Panhandle","Homestead_Pct":71.5,"FY28_M":-0.4,"FY28_Pct":-11.5,"FY29_M":-0.8,"FY29_Pct":-23.9,"Cum_M":-1.2,"Cum_Pct":-35.4,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High proportion of federally managed forest land limits taxable property base.","Updated_Since_1130":false},{"County":"Madison","Region":"North Central Rural","Homestead_Pct":68.8,"FY28_M":-1.3,"FY28_Pct":-10.3,"FY29_M":-2.7,"FY29_Pct":-21.5,"Cum_M":-4.0,"Cum_Pct":-31.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Rural timberland and small municipal general funds operating near caps.","Updated_Since_1130":false},{"County":"Manatee","Region":"Southwest Coastal","Homestead_Pct":61.8,"FY28_M":-54.2,"FY28_Pct":-8.1,"FY29_M":-112.9,"FY29_Pct":-16.9,"Cum_M":-167.1,"Cum_Pct":-25.0,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 2, 2026: Paused all unstarted projects in the $2B 5-year Capital Improvement Plan (CIP) that have not yet broken ground and enacted selective hiring curtailments.","Updated_Since_1130":true},{"County":"Marion","Region":"North Central","Homestead_Pct":72.1,"FY28_M":-34.2,"FY28_Pct":-11.6,"FY29_M":-71.3,"FY29_Pct":-24.2,"Cum_M":-105.5,"Cum_Pct":-35.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High homestead concentration in Ocala\/retirement communities.","Updated_Since_1130":false},{"County":"Martin","Region":"Treasure Coast","Homestead_Pct":67.4,"FY28_M":-22.5,"FY28_Pct":-10.3,"FY29_M":-46.8,"FY29_Pct":-21.5,"Cum_M":-69.3,"Cum_Pct":-31.8,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 1, 2026: Reaffirmed non-public safety hiring pause and suspension of cultural and environmental land acquisition grants ahead of FY 2027-28 budget workshops.","Updated_Since_1130":true},{"County":"Miami-Dade","Region":"Urban Core","Homestead_Pct":54.2,"FY28_M":-308.6,"FY28_Pct":-6.1,"FY29_M":-643.0,"FY29_Pct":-12.8,"Cum_M":-951.6,"Cum_Pct":-18.9,"Status":"Active Retrenchment","Last_Updated":"2026-12-01","Notes":"Countywide \/ City of Miami: Executive freeze on non-essential hiring; pause on non-funded capital infrastructure initiatives; complete review of departmental travel and consulting contracts.","Updated_Since_1130":false},{"County":"Monroe","Region":"South Florida Coastal","Homestead_Pct":33.5,"FY28_M":-19.4,"FY28_Pct":-3.2,"FY29_M":-40.4,"FY29_Pct":-6.7,"Cum_M":-59.8,"Cum_Pct":-9.9,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Predominantly non-homestead vacation real estate minimizes revenue vulnerability.","Updated_Since_1130":false},{"County":"Nassau","Region":"Northeast Coastal","Homestead_Pct":66.5,"FY28_M":-15.3,"FY28_Pct":-9.5,"FY29_M":-31.9,"FY29_Pct":-19.8,"Cum_M":-47.2,"Cum_Pct":-29.3,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Amelia Island resort tax base mitigates mainland suburban residential expansion.","Updated_Since_1130":false},{"County":"Okaloosa","Region":"Northwest Coastal","Homestead_Pct":56.2,"FY28_M":-25.8,"FY28_Pct":-6.5,"FY29_M":-53.8,"FY29_Pct":-13.6,"Cum_M":-79.6,"Cum_Pct":-20.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Destin vacation rentals and defense aerospace contracts provide revenue diversification.","Updated_Since_1130":false},{"County":"Okeechobee","Region":"Central Heartland","Homestead_Pct":64.1,"FY28_M":-2.9,"FY28_Pct":-9.0,"FY29_M":-6.0,"FY29_Pct":-18.8,"Cum_M":-8.9,"Cum_Pct":-27.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agricultural operations and seasonal recreational vehicle parks anchor rolls.","Updated_Since_1130":false},{"County":"Orange","Region":"Urban \/ Tourism","Homestead_Pct":52.4,"FY28_M":-148.8,"FY28_Pct":-6.8,"FY29_M":-310.0,"FY29_Pct":-14.2,"Cum_M":-458.8,"Cum_Pct":-21.0,"Status":"Active Retrenchment","Last_Updated":"2026-12-01","Notes":"Orange County \/ Orlando: Administrative hiring hold across general government administrative units; structural review of venue subsidies and arts funding allocations.","Updated_Since_1130":false},{"County":"Osceola","Region":"Central Growth","Homestead_Pct":53.8,"FY28_M":-44.2,"FY28_Pct":-6.9,"FY29_M":-92.1,"FY29_Pct":-14.4,"Cum_M":-136.3,"Cum_Pct":-21.3,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Substantial short-term rental vacation home inventory diversifies tax rolls.","Updated_Since_1130":false},{"County":"Palm Beach","Region":"Urban \/ Coastal","Homestead_Pct":57.8,"FY28_M":-184.8,"FY28_Pct":-6.5,"FY29_M":-385.0,"FY29_Pct":-13.5,"Cum_M":-569.8,"Cum_Pct":-20.0,"Status":"Monitoring","Last_Updated":"2026-12-01","Notes":"Large commercial\/seasonal base moderates percentage impact.","Updated_Since_1130":false},{"County":"Pasco","Region":"Suburban Growth","Homestead_Pct":74.8,"FY28_M":-122.4,"FY28_Pct":-13.4,"FY29_M":-255.0,"FY29_Pct":-27.9,"Cum_M":-377.4,"Cum_Pct":-41.3,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"High suburban residential growth; significant absolute and proportional fiscal risk.","Updated_Since_1130":false},{"County":"Pinellas","Region":"Urban \/ Coastal","Homestead_Pct":61.2,"FY28_M":-108.0,"FY28_Pct":-7.1,"FY29_M":-225.0,"FY29_Pct":-14.8,"Cum_M":-333.0,"Cum_Pct":-21.9,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 2, 2026: St. Pete Beach ended Suncoast Beach Trolley funding; Safety Harbor enacted hiring\/library cuts; Dunedin modeled pool\/library\/fire reductions; County proposed paratransit fare hikes alongside hiring freeze.","Updated_Since_1130":true},{"County":"Polk","Region":"Central Growth","Homestead_Pct":69.2,"FY28_M":-84.0,"FY28_Pct":-10.6,"FY29_M":-175.0,"FY29_Pct":-22.1,"Cum_M":-259.0,"Cum_Pct":-32.7,"Status":"Active Retrenchment","Last_Updated":"2026-12-01","Notes":"Polk County: Suspended expansion of fire rescue recruitment cohorts; placed multi-year capital improvement plan (CIP) projects under secondary review.","Updated_Since_1130":false},{"County":"Putnam","Region":"North Central","Homestead_Pct":67.8,"FY28_M":-4.5,"FY28_Pct":-9.9,"FY29_M":-9.4,"FY29_Pct":-20.6,"Cum_M":-13.9,"Cum_Pct":-30.5,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Paper manufacturing and utility infrastructure support municipal assessments.","Updated_Since_1130":false},{"County":"Santa Rosa","Region":"Northwest Suburban","Homestead_Pct":72.8,"FY28_M":-23.6,"FY28_Pct":-12.1,"FY29_M":-49.2,"FY29_Pct":-25.2,"Cum_M":-72.8,"Cum_Pct":-37.3,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Rapid bedroom community residential growth with high homestead concentration.","Updated_Since_1130":false},{"County":"Sarasota","Region":"Southwest Coastal","Homestead_Pct":57.2,"FY28_M":-58.3,"FY28_Pct":-6.7,"FY29_M":-121.5,"FY29_Pct":-13.9,"Cum_M":-179.8,"Cum_Pct":-20.6,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 2, 2026: City of Sarasota rejected $13.8M Rosemary District parking garage and paused $260M-$295M Performing Arts Center; County slowed hiring (10 of 57 vacancies) and proposed removing 3 fire stations.","Updated_Since_1130":true},{"County":"Seminole","Region":"Suburban Core","Homestead_Pct":69.5,"FY28_M":-32.3,"FY28_Pct":-10.8,"FY29_M":-67.2,"FY29_Pct":-22.4,"Cum_M":-99.5,"Cum_Pct":-33.2,"Status":"Active Retrenchment","Last_Updated":"2026-12-01","Notes":"Seminole County \/ Sanford: Suspension of discretionary non-profit grant allocations; hold on non-emergency fleet replacement schedules.","Updated_Since_1130":false},{"County":"St. Johns","Region":"Suburban Cliff","Homestead_Pct":73.1,"FY28_M":-37.9,"FY28_Pct":-12.2,"FY29_M":-79.0,"FY29_Pct":-25.5,"Cum_M":-116.9,"Cum_Pct":-37.7,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Dec. 2, 2026: Permanently paused the planned Beachwalk fire station project alongside non-safety recruitment freeze and deferral of regional park acquisitions.","Updated_Since_1130":true},{"County":"St. Lucie","Region":"Treasure Coast","Homestead_Pct":71.4,"FY28_M":-39.1,"FY28_Pct":-11.9,"FY29_M":-81.5,"FY29_Pct":-24.8,"Cum_M":-120.6,"Cum_Pct":-36.7,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High residential concentration in Port St. Lucie amplifies ad valorem sensitivity.","Updated_Since_1130":false},{"County":"Sumter","Region":"Age-Restricted Suburban","Homestead_Pct":76.2,"FY28_M":-24.5,"FY28_Pct":-13.7,"FY29_M":-51.0,"FY29_Pct":-28.6,"Cum_M":-75.5,"Cum_Pct":-42.3,"Status":"Watch List","Last_Updated":"2026-12-01","Notes":"High concentration of age-restricted homestead properties in The Villages.","Updated_Since_1130":false},{"County":"Suwannee","Region":"North Central Rural","Homestead_Pct":69.5,"FY28_M":-2.6,"FY28_Pct":-10.7,"FY29_M":-5.4,"FY29_Pct":-22.3,"Cum_M":-8.0,"Cum_Pct":-33.0,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Agricultural operations and livestock processing dominate local tax digest.","Updated_Since_1130":false},{"County":"Taylor","Region":"Big Bend Rural","Homestead_Pct":64.9,"FY28_M":-1.7,"FY28_Pct":-9.1,"FY29_M":-3.5,"FY29_Pct":-19.0,"Cum_M":-5.2,"Cum_Pct":-28.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Commercial timber acreage and manufacturing facilities moderate residential shifts.","Updated_Since_1130":false},{"County":"Union","Region":"North Central Rural","Homestead_Pct":70.8,"FY28_M":-0.6,"FY28_Pct":-11.3,"FY29_M":-1.3,"FY29_Pct":-23.5,"Cum_M":-1.9,"Cum_Pct":-34.8,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Correctional institutions comprise dominant employer; minimal commercial tax base.","Updated_Since_1130":false},{"County":"Volusia","Region":"Coastal \/ Suburban","Homestead_Pct":71.8,"FY28_M":-37.7,"FY28_Pct":-12.5,"FY29_M":-78.5,"FY29_Pct":-26.1,"Cum_M":-116.2,"Cum_Pct":-38.6,"Status":"Active Retrenchment","Last_Updated":"2026-12-03","Notes":"Nov. 23 - Dec. 2, 2026: City of Deltona canceled annual Christmas parade and cultural grants; countywide freeze on vacant general fund positions.","Updated_Since_1130":true},{"County":"Wakulla","Region":"Capital Region","Homestead_Pct":72.2,"FY28_M":-2.9,"FY28_Pct":-11.7,"FY29_M":-6.0,"FY29_Pct":-24.4,"Cum_M":-8.9,"Cum_Pct":-36.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"High commuter residential ratio with expansive St. Marks wildlife refuge acreage.","Updated_Since_1130":false},{"County":"Walton","Region":"Northwest Coastal","Homestead_Pct":37.6,"FY28_M":-16.5,"FY28_Pct":-3.6,"FY29_M":-34.4,"FY29_Pct":-7.5,"Cum_M":-50.9,"Cum_Pct":-11.1,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Scenic Highway 30A luxury vacation rentals generate substantial ad valorem cushion.","Updated_Since_1130":false},{"County":"Washington","Region":"Northwest Rural","Homestead_Pct":70.1,"FY28_M":-1.5,"FY28_Pct":-11.0,"FY29_M":-3.1,"FY29_Pct":-22.9,"Cum_M":-4.6,"Cum_Pct":-33.9,"Status":"Baseline","Last_Updated":"2026-12-01","Notes":"Rural agricultural and timber holdings sustain baseline municipal operations.","Updated_Since_1130":false}];
 
   let allCounties = [];
@@ -305,10 +383,26 @@
 
   let cutoffDateStr = "";
 
+  function normalizeISODate(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    // Already YYYY-MM-DD (or YYYY-MM-DDTHH:MM:SS)
+    const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) {
+      return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+    }
+    // Google Sheets US format M/D/YYYY or MM/DD/YYYY
+    const usMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (usMatch) {
+      return `${usMatch[3]}-${usMatch[1].padStart(2, "0")}-${usMatch[2].padStart(2, "0")}`;
+    }
+    return "";
+  }
+
   function computeRolling7DayCutoff(rows) {
-    // Anchor to the later of today's date or the newest Last_Updated date in the sheet
     const todayStr = new Date().toISOString().slice(0, 10);
-    const maxSheetDate = rows.map(r => String(r.Last_Updated || "").trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop() || todayStr;
+    const validDates = rows.map(r => r.Last_Updated).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const maxSheetDate = validDates.length ? validDates[validDates.length - 1] : todayStr;
     const anchorStr = maxSheetDate > todayStr ? maxSheetDate : todayStr;
     const anchorMs = Date.parse(anchorStr + "T00:00:00Z");
     const cutoffMs = anchorMs - (7 * 24 * 60 * 60 * 1000);
@@ -320,7 +414,10 @@
 
   function normalizeRow(r) {
     const status = r.Status === "Nov. 2026 Retrenchment" ? "Active Retrenchment" : (r.Status || "Baseline");
-    const lastUpd = String(r.Last_Updated || "").trim();
+    const lastUpd = normalizeISODate(r.Last_Updated);
+    const cumM = Number(r.Cum_M);
+    const hh = COUNTY_HOUSEHOLDS[String(r.County || "").trim()] || 0;
+    const perHH = hh > 0 ? Math.round((cumM * 1000000) / hh) : 0;
     return {
       ...r,
       Homestead_Pct: Number(r.Homestead_Pct),
@@ -328,8 +425,10 @@
       FY28_Pct: Number(r.FY28_Pct),
       FY29_M: Number(r.FY29_M),
       FY29_Pct: Number(r.FY29_Pct),
-      Cum_M: Number(r.Cum_M),
+      Cum_M: cumM,
       Cum_Pct: Number(r.Cum_Pct),
+      Households: hh,
+      Per_HH: perHH,
       Status: status,
       Last_Updated: lastUpd,
       Is_Recent_7d: false
@@ -382,7 +481,7 @@
     const { anchorStr, cutoffStr } = computeRolling7DayCutoff(allCounties);
     cutoffDateStr = cutoffStr;
     allCounties.forEach(c => {
-      c.Is_Recent_7d = Boolean(c.Last_Updated && c.Last_Updated >= cutoffDateStr);
+      c.Is_Recent_7d = /^\d{4}-\d{2}-\d{2}$/.test(c.Last_Updated) && c.Last_Updated >= cutoffDateStr;
     });
 
     const latest = allCounties.map(c => c.Last_Updated).filter(Boolean).sort().pop();
@@ -402,6 +501,12 @@
     renderTable();
   }
 
+  function toggleBriefCard(el) {
+    const wasExpanded = el.classList.contains("expanded");
+    document.querySelectorAll(".brief-card.expanded").forEach(card => card.classList.remove("expanded"));
+    if (!wasExpanded) el.classList.add("expanded");
+  }
+
   function renderRecentUpdates(cutoffStr, anchorStr) {
     const grid = document.getElementById("recentUpdatesGrid");
     const sub = document.getElementById("recentUpdatesSub");
@@ -409,27 +514,33 @@
       .filter(c => c.Is_Recent_7d)
       .sort((a, b) => b.Last_Updated.localeCompare(a.Last_Updated) || a.Cum_M - b.Cum_M);
 
-    sub.textContent = `Rolling 7-day window (${cutoffStr} through ${anchorStr}) • Showing ${recent.length} approved county update${recent.length === 1 ? "" : "s"}.`;
+    sub.textContent = `Swipe or scroll left-to-right (${cutoffStr} through ${anchorStr}) • ${recent.length} recent update${recent.length === 1 ? "" : "s"} • Hover or tap any tile to expand.`;
 
     const legislativeCard = `
-      <div class="brief-card legislative">
-        <h3>Tallahassee Session &amp; Implementation Timeline</h3>
+      <div class="brief-card legislative" onclick="toggleBriefCard(this)">
+        <h3>Tallahassee Session Timeline</h3>
+        <div class="brief-meta">Effective Jan. 1, 2027 • Session Mar. 2, 2027</div>
         <p>Amendment 3 takes effect <strong>Jan. 1, 2027</strong> ($150K non-school homestead exemption; 5% non-homestead cap). Implementing bills for the 5-year residency rule and local opt-in exemptions are slated for the <strong>March 2, 2027</strong> regular session.</p>
+        <span class="expand-hint">Hover / tap to read more →</span>
       </div>`;
 
     if (recent.length === 0) {
       grid.innerHTML = legislativeCard + `
-        <div class="brief-card">
-          <h3>No New County Updates in the Past 7 Days</h3>
-          <p>Run your Tuesday/Friday Colab sweep and tick <strong>Approved</strong> in Google Sheets to populate this section automatically.</p>
+        <div class="brief-card" onclick="toggleBriefCard(this)">
+          <h3>No Updates in Past 7 Days</h3>
+          <div class="brief-meta">${cutoffStr} – ${anchorStr}</div>
+          <p>Run your Tuesday/Friday Colab sweep and tick <strong>Approved</strong> in Google Sheets to populate new tiles automatically.</p>
+          <span class="expand-hint">Hover / tap to read more →</span>
         </div>`;
       return;
     }
 
-    const countyCards = recent.slice(0, 5).map(c => `
-      <div class="brief-card">
-        <h3>${c.County} County (${c.Last_Updated}) • ${c.Status}</h3>
-        <p><strong>2-Yr Exposure: $${c.Cum_M.toFixed(1)}M (${c.Cum_Pct.toFixed(1)}%)</strong> — ${c.Notes}</p>
+    const countyCards = recent.map(c => `
+      <div class="brief-card" onclick="toggleBriefCard(this)">
+        <h3>${c.County} County • ${c.Status}</h3>
+        <div class="brief-meta">${c.Last_Updated} • $${c.Cum_M.toFixed(1)}M (${c.Cum_Pct.toFixed(1)}%) • $${c.Per_HH.toLocaleString()}/hh</div>
+        <p>${c.Notes}</p>
+        <span class="expand-hint">Hover / tap to read more →</span>
       </div>
     `).join("");
 
@@ -443,6 +554,7 @@
       <div style="margin-top:0.35rem;">FY 2027–28: <strong>$${c.FY28_M.toFixed(1)}M</strong> (${c.FY28_Pct.toFixed(1)}%)</div>
       <div>FY 2028–29: <strong>$${c.FY29_M.toFixed(1)}M</strong> (${c.FY29_Pct.toFixed(1)}%)</div>
       <div>2-Yr Cumulative: <strong>$${c.Cum_M.toFixed(1)}M</strong> (${c.Cum_Pct.toFixed(1)}%)</div>
+      <div>2-Yr Per Household: <strong>$${c.Per_HH.toLocaleString()}</strong> (${c.Households.toLocaleString()} households)</div>
       <div style="margin-top:0.45rem;opacity:0.9;font-size:0.8rem;">${c.Notes}</div>
     `;
   }
@@ -471,6 +583,19 @@
           <div class="bar-name">${idx + 1}. ${c.County}</div>
           <div class="bar-track"><div class="bar-fill ${isRet ? "retrench" : ""}" style="width:${pctWidth}%"></div></div>
           <div class="bar-val">${c.Cum_Pct.toFixed(1)}%</div>
+        </div>`;
+    }).join("");
+
+    const topPerHH = [...allCounties].sort((a, b) => a.Per_HH - b.Per_HH).slice(0, 15);
+    const maxPerHH = Math.max(...topPerHH.map(c => Math.abs(c.Per_HH)), 1);
+    document.getElementById("chartPerHH").innerHTML = topPerHH.map((c, idx) => {
+      const pctWidth = (Math.abs(c.Per_HH) / maxPerHH) * 100;
+      const isRet = c.Status === "Active Retrenchment";
+      return `
+        <div class="bar-row" data-county="${c.County}">
+          <div class="bar-name">${idx + 1}. ${c.County}</div>
+          <div class="bar-track"><div class="bar-fill ${isRet ? "retrench" : ""}" style="width:${pctWidth}%"></div></div>
+          <div class="bar-val">-$${Math.abs(c.Per_HH).toLocaleString()}</div>
         </div>`;
     }).join("");
 
@@ -531,6 +656,7 @@
         <td class="num">${c.FY29_Pct.toFixed(1)}%</td>
         <td class="num"><strong>$${c.Cum_M.toFixed(1)}M</strong></td>
         <td class="num"><strong>${c.Cum_Pct.toFixed(1)}%</strong></td>
+        <td class="num">-$${Math.abs(c.Per_HH).toLocaleString()}</td>
         <td>${statusPill(c.Status)}</td>
         <td style="white-space:nowrap;">${c.Last_Updated}</td>
         <td>${c.Notes}</td>
